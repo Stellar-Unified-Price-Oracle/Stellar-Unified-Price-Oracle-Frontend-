@@ -1,0 +1,34 @@
+name: OpenAPI type drift
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * *'
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Generate OpenAPI types from staging
+        run: npm run generate:openapi
+        env:
+          BACKEND_OPENAPI_URL: ${{ vars.STAGING_OPENAPI_URL }}
+        continue-on-error: true
+
+      - name: Fail if src/api/openapi-types.ts changed
+        run: |
+          if ! git diff --quiet src/api/openapi-types.ts; then
+            echo "::error::openapi-types.ts has drifted from the backend schema."
+            echo "Run 'npm run generate:openapi' locally and commit the result."
+            git diff src/api/openapi-types.ts
+            exit 1
+          fi
+          echo "No drift detected."
