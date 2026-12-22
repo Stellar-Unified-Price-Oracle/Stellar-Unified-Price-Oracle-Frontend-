@@ -4,7 +4,7 @@ import type { AnalyticsConsent } from '../utils/analyticsConsent'
 export type ChartTimeRange = '24h' | '7d' | '30d'
 export type RefreshInterval = 5000 | 10000 | 30000 | 60000 | 300000
 export type ChartHistoryPageSize = 50 | 100 | 250
-export type DashboardView = 'card' | 'table'
+export type DashboardView = 'card' | 'table' | 'heatmap'
 /** Spacing between dashboard tiles: tighter to show more pairs, looser to read each one. */
 export type DashboardDensity = 'compact' | 'comfortable' | 'spacious'
 export type ChartTimezone = 'UTC' | 'Local' | 'America/New_York' | 'Europe/London' | 'Asia/Tokyo'

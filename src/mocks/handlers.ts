@@ -16,6 +16,30 @@ import {
   mockParameterHistory,
 } from './data'
 
+/**
+ * Fixture for `/api/developer/usage` (#1021, wired in #1149).
+ * Shape matches `DeveloperUsageResponseSchema` in `api/schemas.ts`:
+ * `{ days: [...], keys: [...] }` — per-day volume and per-key breakdown with
+ * request counts, error counts, and rate-limit hits.
+ */
+function mockDeveloperUsage() {
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(Date.UTC(2024, 5, 1 + i))
+    return {
+      date: d.toISOString().slice(0, 10),
+      requests: 900 + ((i * 53) % 1400),
+      clientErrors: 20 + ((i * 7) % 60),
+      serverErrors: 1 + ((i * 3) % 12),
+    }
+  })
+  const keys = [
+    { keyId: 'key_live_1', label: 'Production', requests: 18_420, clientErrors: 610, serverErrors: 84, rateLimitHits: 12 },
+    { keyId: 'key_live_2', label: 'Staging', requests: 6_310, clientErrors: 210, serverErrors: 34, rateLimitHits: 4 },
+    { keyId: 'key_test_1', label: 'Local dev', requests: 2_140, clientErrors: 42, serverErrors: 8, rateLimitHits: 0 },
+  ]
+  return { days, keys }
+}
+
 export const handlers = [
   http.get<PathParams<'network' | 'asset'>>('/api/onchain/:network/:asset', ({ params }) => {
     const network = params['network'] as string
@@ -75,6 +99,8 @@ export const handlers = [
   http.get('/api/governance/events', () => HttpResponse.json(mockGovernanceEvents())),
 
   http.get('/api/governance/parameters/history', () => HttpResponse.json(mockParameterHistory())),
+
+  http.get('/api/developer/usage', () => HttpResponse.json(mockDeveloperUsage())),
 
   http.get('/health', () => HttpResponse.json({ status: 'ok', uptime: Math.floor(Math.random() * 86400) })),
 

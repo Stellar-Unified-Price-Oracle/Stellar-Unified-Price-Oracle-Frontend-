@@ -243,7 +243,6 @@ export const WsPriceUpdateSchema = z.object({
    * Keys are source names; values are individual source prices.
    */
   sourcePrices: z.record(z.string(), z.number()).optional(),
-  qualityFlags: PriceDataSchema.shape.qualityFlags,
   /** Optional monotonic sequence number for duplicate detection. */
   seq: z.number().optional(),
 })
@@ -406,7 +405,28 @@ export const TreasuryEntrySchema = z.object({
 
 export const TreasurySchema = z.array(TreasuryEntrySchema)
 
+// ── #1021 Developer usage schemas ────────────────────────────────────────────
 
+export const DeveloperUsageDaySchema = z.object({
+  date: z.string().min(1),
+  requests: z.number().int().min(0),
+  clientErrors: z.number().int().min(0),
+  serverErrors: z.number().int().min(0),
+})
+
+export const DeveloperUsageKeySchema = z.object({
+  keyId: z.string().min(1),
+  label: z.string().min(1),
+  requests: z.number().int().min(0),
+  clientErrors: z.number().int().min(0),
+  serverErrors: z.number().int().min(0),
+  rateLimitHits: z.number().int().min(0),
+})
+
+export const DeveloperUsageResponseSchema = z.object({
+  days: z.array(DeveloperUsageDaySchema),
+  keys: z.array(DeveloperUsageKeySchema),
+})
 
 // ── Type inference from schemas ──────────────────────────────────────────────
 
@@ -418,6 +438,7 @@ export type AlertHistoryEntryFromSchema = z.infer<typeof AlertHistoryEntrySchema
 export type WsMessageFromSchema = z.infer<typeof WsMessageSchema>
 export type PriceProofFromSchema = z.infer<typeof PriceProofSchema>
 export type GovernanceProposalFromSchema = z.infer<typeof GovernanceProposalSchema>
+export type DeveloperUsageResponseFromSchema = z.infer<typeof DeveloperUsageResponseSchema>
 
 // ── #698 Parameter registry schemas ─────────────────────────────────────────
 

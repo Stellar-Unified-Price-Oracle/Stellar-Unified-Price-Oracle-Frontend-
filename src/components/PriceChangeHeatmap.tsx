@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PriceDetail from './PriceDetail';
 
 export interface HeatmapPair {
   symbol: string;
@@ -9,6 +8,11 @@ export interface HeatmapPair {
 
 interface PriceChangeHeatmapProps {
   pairs: HeatmapPair[];
+  /**
+   * Called when a tile is activated (click or Enter/Space on the keyboard).
+   * The parent is expected to navigate to `/prices/:pair`. When omitted, tiles
+   * are still focusable but activation is a no-op — the caller owns navigation.
+   */
   onSelect?: (pair: HeatmapPair) => void;
 }
 
@@ -46,12 +50,39 @@ function formatChange(changePercent: number): string {
   return `${sign}${changePercent.toFixed(2)}%`;
 }
 
+/**
+ * Colour legend for the heatmap. Explains the diverging scale so the colour
+ * is never the only signal (WCAG 1.4.1 "Use of Color").
+ */
+function HeatmapLegend() {
+  return (
+    <div className="price-change-heatmap__legend" aria-label="Colour scale legend" role="group">
+      <span className="price-change-heatmap__legend-label">Scale</span>
+      <span
+        className="price-change-heatmap__legend-swatch price-change-heatmap__legend-swatch--negative"
+        title="Colour scale: -10% (blue) to neutral to +10% (orange)"
+        aria-hidden="true"
+      />
+      <span className="price-change-heatmap__legend-text">-10%</span>
+      <span className="price-change-heatmap__legend-text">0%</span>
+      <span className="price-change-heatmap__legend-text">+10%</span>
+      <span
+        className="price-change-heatmap__legend-swatch price-change-heatmap__legend-swatch--positive"
+        aria-hidden="true"
+      />
+      <span className="sr-only">
+        Negative changes trend blue, positive changes trend orange. Each tile also shows the
+        numeric percentage so colour is never the only indicator.
+      </span>
+    </div>
+  );
+}
+
 const PriceChangeHeatmap: React.FC<PriceChangeHeatmapProps> = ({ pairs, onSelect }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(480);
   const [columns, setColumns] = useState(8);
-  const [selected, setSelected] = useState<HeatmapPair | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -94,16 +125,15 @@ const PriceChangeHeatmap: React.FC<PriceChangeHeatmapProps> = ({ pairs, onSelect
 
   const handleSelect = useCallback(
     (pair: HeatmapPair) => {
-      setSelected(pair);
       if (onSelect) onSelect(pair);
     },
-    [onSelect]
+    [onSelect],
   );
-
-  const handleClose = useCallback(() => setSelected(null), []);
 
   return (
     <div className="price-change-heatmap">
+      <HeatmapLegend />
+
       <div
         ref={containerRef}
         className="price-change-heatmap__viewport"
@@ -123,9 +153,9 @@ const PriceChangeHeatmap: React.FC<PriceChangeHeatmapProps> = ({ pairs, onSelect
                 key={pair.symbol}
                 type="button"
                 role="gridcell"
-                aria-label={`${pair.symbol} ${formatChange(pair.changePercent)}`}
+                aria-label={`${pair.symbol} ${formatChange(pair.changePercent)}${pair.name ? `, ${pair.name}` : ''}`}
                 title={`${pair.name ? `${pair.name} (${pair.symbol})` : pair.symbol}: ${formatChange(
-                  pair.changePercent
+                  pair.changePercent,
                 )}`}
                 onClick={() => handleSelect(pair)}
                 style={{
@@ -138,7 +168,7 @@ const PriceChangeHeatmap: React.FC<PriceChangeHeatmapProps> = ({ pairs, onSelect
                   color: cellTextColor(pair.changePercent),
                   border: 'none',
                   borderRadius: 4,
-                  cursor: 'pointer',
+                  cursor: onSelect ? 'pointer' : 'default',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -177,8 +207,6 @@ const PriceChangeHeatmap: React.FC<PriceChangeHeatmapProps> = ({ pairs, onSelect
           ))}
         </tbody>
       </table>
-
-      {selected && <PriceDetail symbol={selected.symbol} onClose={handleClose} />}
     </div>
   );
 };

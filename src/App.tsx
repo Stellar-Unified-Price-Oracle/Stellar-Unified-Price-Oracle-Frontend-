@@ -24,6 +24,7 @@ import { PreferencesProvider } from './preferences/PreferencesContext'
 import { ErrorReporterProvider } from './context/ErrorReporterContext'
 import { WalletProvider } from './wallet/WalletContext'
 import { AuthProvider } from './auth/AuthContext'
+import { DeveloperAuthGate } from './auth/DeveloperAuthGate'
 import { AuthCallback } from './pages/AuthCallback'
 import { Inbox } from './pages/Inbox'
 import { useWebVitals } from './hooks/useWebVitals'
@@ -45,6 +46,7 @@ import { Webhooks } from './pages/Webhooks'
 import { Moderation } from './pages/Moderation'
 import { Transparency } from './pages/Transparency'
 import { Roadmap } from './pages/Roadmap'
+import { DeveloperDashboard } from './pages/DeveloperDashboard'
 import { DeveloperInsights } from './components/DeveloperInsights'
 import {
   LazyApiDocs,
@@ -98,15 +100,11 @@ export function AppContent(): ReactElement {
   // (#501 — focus must not silently drop to <body> between routes.)
   const isFirstRender = useRef(true)
   useEffect(() => {
-    // Never steal focus on the initial paint — that would defeat the
-    // skip-to-content link. Only manage focus on actual navigations.
     if (isFirstRender.current) {
       isFirstRender.current = false
       return
     }
     const main = document.getElementById('main-content')
-    // Only move focus when focus actually fell back to <body> (e.g. the
-    // clicked nav link unmounted) — never yank it from an interactive element.
     if (main && document.activeElement === document.body) {
       main.focus({ preventScroll: true })
     }
@@ -185,6 +183,14 @@ export function AppContent(): ReactElement {
             <Route path="/moderation" element={<Moderation />} />
             <Route path="/transparency" element={<Transparency />} />
             <Route path="/roadmap" element={<Roadmap />} />
+            <Route
+              path="/developer"
+              element={
+                <DeveloperAuthGate>
+                  <DeveloperDashboard />
+                </DeveloperAuthGate>
+              }
+            />
             <Route path="/developer-insights" element={<DeveloperInsights />} />
             <Route
               path="/security"
