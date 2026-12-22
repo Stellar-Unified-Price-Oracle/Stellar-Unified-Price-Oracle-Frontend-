@@ -31,10 +31,16 @@ echo ""
 
 # Step 2: Run npm audit fix for patch-level updates
 echo -e "${BLUE}Step 2: Applying patch-level fixes (safe)${NC}"
-echo "This will update:"
-echo "  - dompurify: 3.4.12 → 3.4.13+ (moderate: XSS fix)"
-echo "  - nanoid: <3.3.18 → 3.3.18+ (high: infinite loop fix)"
-echo "  - js-yaml: 4.x → 4.3.1+ (high: DoS fix)"
+echo "This will update transitive dependencies with available fixes, including:"
+echo "  - vite (critical) — bumped within the 8.x line"
+echo "  - cross-spawn (critical) — resolved via a non-vulnerable transitive path"
+echo "  - dompurify (high) — runtime dep, XSS bypass fix (see utils/htmlSanitizer.ts)"
+echo "  - react-router / react-router-dom (high) — runtime deps"
+echo "  - ws, follow-redirects, brace-expansion (high) — transitive"
+echo ""
+echo "Direct deps are upgraded in package.json; transitive ones are pinned via"
+echo "'overrides' with a comment and expiry date. Re-check the audit output for"
+echo "the current advisory list before relying on these notes."
 echo ""
 
 npm audit fix
@@ -47,8 +53,8 @@ fi
 echo ""
 
 # Step 3: Update Playwright (requires separate handling)
-echo -e "${BLUE}Step 3: Updating Playwright (dev-only, SSL cert verification fix)${NC}"
-echo "Updating: @playwright/test & playwright from 1.52.0 → 1.62.1+"
+echo -e "${BLUE}Step 3: Updating Playwright (dev-only)${NC}"
+echo "Updating @playwright/test & playwright to the latest release"
 echo ""
 
 npm install @playwright/test@latest --save-dev
@@ -85,17 +91,18 @@ else
 fi
 echo ""
 
-# Step 5: Final audit check
-echo -e "${BLUE}Step 5: Final audit check${NC}"
-npm audit
+# Step 5: Final audit check (matches the CI gate)
+echo -e "${BLUE}Step 5: Final audit check (--audit-level=high)${NC}"
+npm audit --audit-level=high
 AUDIT_EXIT=$?
 
 if [ $AUDIT_EXIT -eq 0 ]; then
-  echo -e "${GREEN}✓ No vulnerabilities remaining!${NC}"
+  echo -e "${GREEN}✓ No critical or high vulnerabilities remaining!${NC}"
 elif [ $AUDIT_EXIT -eq 1 ]; then
-  # npm audit returns 1 when vulnerabilities found
-  echo -e "${YELLOW}⚠ Some vulnerabilities remain (may be false positives)${NC}"
-  echo "  Review npm audit output above"
+  # npm audit returns 1 when vulnerabilities at or above the threshold are found
+  echo -e "${RED}✗ Critical/high vulnerabilities remain — CI audit gate would fail${NC}"
+  echo "  Review npm audit output above and fix before committing"
+  exit 1
 else
   echo -e "${RED}✗ npm audit check failed${NC}"
   exit 1

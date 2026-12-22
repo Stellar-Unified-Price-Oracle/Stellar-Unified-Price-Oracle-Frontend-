@@ -1,20 +1,13 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../context/ToastContext'
+import { PreferencesProvider } from '../preferences/PreferencesContext'
 import { AlertsProvider } from '../hooks/useAlerts'
 import { checkAccessibility } from '../test/accessibility'
+import { renderWithProviders } from '../test/renderWithProviders'
 import { Layout } from './Layout'
-
-function renderLayout(children: ReactNode = <div>Test Content</div>) {
-  return render(
-    <MemoryRouter>
-      <AlertsProvider>
-        <Layout>{children}</Layout>
-      </AlertsProvider>
-    </MemoryRouter>,
-  )
-}
 
 afterEach(cleanup)
 
@@ -57,60 +50,63 @@ vi.mock('../wallet/WalletContext', () => ({
   })),
 }))
 
+/** The accessibility helper takes JSX directly, so it needs the raw provider tree. */
+function withProviders(children: ReactNode) {
+  return (
+    <MemoryRouter>
+      <ToastProvider>
+        <PreferencesProvider>
+          <AlertsProvider>{children}</AlertsProvider>
+        </PreferencesProvider>
+      </ToastProvider>
+    </MemoryRouter>
+  )
+}
+
 describe('Layout', () => {
   it('should have no accessibility violations', async () => {
     await checkAccessibility(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div>Test Content</div>
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+      withProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      ),
     )
   })
 
   it('renders children', () => {
-    render(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div>Test Content</div>
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    renderWithProviders(
+      <Layout>
+        <div>Test Content</div>
+      </Layout>,
     )
     expect(screen.getByText('Test Content')).toBeInTheDocument()
   })
 
   it('renders the nav with Stellar Oracle brand', () => {
-    render(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div />
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    renderWithProviders(
+      <Layout>
+        <div />
+      </Layout>,
     )
     expect(screen.getAllByText('Stellar Oracle').length).toBeGreaterThanOrEqual(1)
   })
 
   it('renders footer', () => {
-    render(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div />
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    renderWithProviders(
+      <Layout>
+        <div />
+      </Layout>,
     )
     expect(screen.getByText((content) => content.includes('Developer Portal'))).toBeInTheDocument()
   })
 
   it('loads the settings panel only after the settings action', async () => {
-    renderLayout()
+    renderWithProviders(
+      <Layout>
+        <div>Test Content</div>
+      </Layout>,
+    )
 
     expect(screen.queryByTestId('settings-panel')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
@@ -119,28 +115,20 @@ describe('Layout', () => {
   })
 
   it('renders Dashboard nav link', () => {
-    render(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div />
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    renderWithProviders(
+      <Layout>
+        <div />
+      </Layout>,
     )
     const links = screen.getAllByText('Dashboard')
     expect(links.length).toBeGreaterThanOrEqual(1)
   })
 
   it('does not render a hamburger menu button (replaced by bottom nav)', () => {
-    render(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div />
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    renderWithProviders(
+      <Layout>
+        <div />
+      </Layout>,
     )
     // The hamburger "Toggle menu" button is no longer present — mobile
     // navigation is handled by the bottom navigation bar instead.
@@ -148,14 +136,11 @@ describe('Layout', () => {
   })
 
   it('highlights the active nav link based on current route', () => {
-    render(
-      <MemoryRouter initialEntries={['/api-docs']}>
-        <AlertsProvider>
-          <Layout>
-            <div />
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    renderWithProviders(
+      <Layout>
+        <div />
+      </Layout>,
+      { routerProps: { initialEntries: ['/api-docs'] } },
     )
     const activeLinks = screen.getAllByRole('link', { name: 'API Docs' })
     activeLinks.forEach((link) => {
@@ -169,7 +154,11 @@ describe('Layout', () => {
 
   describe('desktop navigation', () => {
     it('renders the desktop nav links to Dashboard and API Docs', () => {
-      renderLayout()
+      renderWithProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      )
 
       const nav = screen.getByRole('navigation', { name: 'Main navigation' })
       const desktopNav = nav.querySelector('.hidden.sm\\:flex')
@@ -183,7 +172,11 @@ describe('Layout', () => {
 
   describe('mobile bottom navigation bar (#292)', () => {
     it('renders a bottom navigation bar with Dashboard and API Docs links', () => {
-      renderLayout()
+      renderWithProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      )
 
       const mobileNav = screen.getByRole('navigation', { name: 'Mobile navigation' })
       expect(mobileNav).toBeInTheDocument()
@@ -196,7 +189,11 @@ describe('Layout', () => {
     })
 
     it('renders an Alerts button in the bottom navigation bar', () => {
-      renderLayout()
+      renderWithProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      )
 
       const mobileNav = screen.getByRole('navigation', { name: 'Mobile navigation' })
       const alertsBtn = within(mobileNav).getByLabelText('Toggle price alerts')
@@ -204,7 +201,11 @@ describe('Layout', () => {
     })
 
     it('renders nav links in both the top bar and the bottom bar', () => {
-      renderLayout()
+      renderWithProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      )
       // With the bottom bar always visible, Dashboard appears in both navbars
       expect(screen.getAllByRole('link', { name: /Dashboard/i }).length).toBeGreaterThanOrEqual(2)
       expect(screen.getAllByRole('link', { name: /API Docs/i }).length).toBeGreaterThanOrEqual(2)
@@ -213,7 +214,11 @@ describe('Layout', () => {
 
   describe('children', () => {
     it('renders children inside the main landmark', () => {
-      renderLayout(<div>Test Content</div>)
+      renderWithProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      )
 
       const main = screen.getByRole('main')
       expect(within(main).getByText('Test Content')).toBeInTheDocument()
@@ -222,7 +227,11 @@ describe('Layout', () => {
 
   describe('accessibility landmarks', () => {
     it('renders main navigation, mobile navigation, main, and footer landmarks', () => {
-      renderLayout()
+      renderWithProviders(
+        <Layout>
+          <div>Test Content</div>
+        </Layout>,
+      )
 
       expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument()
       expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toBeInTheDocument()
@@ -235,14 +244,10 @@ describe('Layout', () => {
 
 describe('snapshots', () => {
   it('default', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <AlertsProvider>
-          <Layout>
-            <div>Content</div>
-          </Layout>
-        </AlertsProvider>
-      </MemoryRouter>,
+    const { container } = renderWithProviders(
+      <Layout>
+        <div>Content</div>
+      </Layout>,
     )
     expect(container.firstChild).toMatchSnapshot()
   })

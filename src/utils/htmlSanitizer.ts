@@ -1,6 +1,10 @@
 import DOMPurify from 'dompurify'
 import type { Config } from 'dompurify'
 
+// DOMPurify 3 ships its own type definitions, so `Config` resolves from the
+// package itself (the deprecated `@types/dompurify` stub was removed).
+type SanitizerConfig = Config
+
 /**
  * Sanitizes user-provided HTML and returns a safe string for `dangerouslySetInnerHTML`.
  *
@@ -21,9 +25,9 @@ import type { Config } from 'dompurify'
  */
 export function sanitizeHtml(
   dirtyHtml: string,
-  config?: Config,
+  config?: SanitizerConfig,
 ): string {
-  const defaultConfig: Config = {
+  const defaultConfig: SanitizerConfig = {
     // Allow common rich text tags
     ALLOWED_TAGS: [
       'b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'ol', 'li',
@@ -38,7 +42,9 @@ export function sanitizeHtml(
     ...config,
   }
 
-  return DOMPurify.sanitize(dirtyHtml, defaultConfig)
+  // `sanitize` is typed to return `string` when `RETURN_DOM`/`RETURN_DOM_FRAGMENT`
+  // are not set; coerce defensively in case the overload widens in a future release.
+  return String(DOMPurify.sanitize(dirtyHtml, defaultConfig))
 }
 
 /**
@@ -57,11 +63,13 @@ export function sanitizeHtml(
  * ```
  */
 export function stripHtml(dirtyHtml: string): string {
-  return DOMPurify.sanitize(dirtyHtml, {
-    ALLOWED_TAGS: [],
-    ALLOWED_ATTR: [],
-    KEEP_CONTENT: true,
-  })
+  return String(
+    DOMPurify.sanitize(dirtyHtml, {
+      ALLOWED_TAGS: [],
+      ALLOWED_ATTR: [],
+      KEEP_CONTENT: true,
+    }),
+  )
 }
 
 /**
@@ -80,29 +88,33 @@ export function stripHtml(dirtyHtml: string): string {
  * ```
  */
 export function sanitizeUrl(url: string): string {
-  // Check for dangerous protocols
+  // Check for dangerous protocols. Strip control characters and whitespace
+  // (including embedded newlines/tabs) before matching so obfuscated schemes
+  // such as "java\tscript:" or " javascript:" are still blocked.
   const dangerousProtocols = ['javascript:', 'data:', 'vbscript:']
-  const lowerUrl = url.toLowerCase().trim()
+  const normalizedUrl = url.replace(/[\u0000-\u0020\u007F]+/g, '').toLowerCase()
 
   for (const protocol of dangerousProtocols) {
-    if (lowerUrl.startsWith(protocol)) {
+    if (normalizedUrl.startsWith(protocol)) {
       return ''
     }
   }
 
+  const lowerUrl = url.toLowerCase().trim()
+
   // Allow safe protocols: http, https, mailto, ftp, and relative/protocol-relative URLs
   if (
-    lowerUrl.startsWith('http://') ||
-    lowerUrl.startsWith('https://') ||
-    lowerUrl.startsWith('mailto:') ||
-    lowerUrl.startsWith('ftp://') ||
-    lowerUrl.startsWith('tel:') ||
+    normalizedUrl.startsWith('http://') ||
+    normalizedUrl.startsWith('https://') ||
+    normalizedUrl.startsWith('mailto:') ||
+    normalizedUrl.startsWith('ftp://') ||
+    normalizedUrl.startsWith('tel:') ||
     lowerUrl.startsWith('/') ||
     lowerUrl.startsWith('#') ||
     lowerUrl.startsWith('?') ||
     lowerUrl.startsWith('./') ||
     lowerUrl.startsWith('../') ||
-    !lowerUrl.includes(':') // Relative URL with no protocol
+    !normalizedUrl.includes(':') // Relative URL with no protocol
   ) {
     return url
   }

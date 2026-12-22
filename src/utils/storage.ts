@@ -54,6 +54,8 @@ export const STORAGE_KEYS = {
   developerWebhooks: 'developer-webhooks',
   /** `'1'` when the user has opted out of analytics. */
   analyticsOptOut: 'analyticsOptOut',
+  /** Granular product analytics consent preferences (#847). No PII. */
+  analyticsConsent: 'analytics-consent',
   /** `'dark'` / `'light'` / `'system'`. Also read by the pre-paint script in `public/theme-init.js`. */
   theme: 'stellar-oracle-theme',
   /** Theme key written before #834 unified it with the pre-paint script. Read once for migration. */
@@ -86,12 +88,79 @@ export const STORAGE_KEYS = {
   portfolioHoldings: 'portfolio-holdings',
   /** Pinned pair detail snapshots kept for offline access (#831). Prices only, no PII. */
   pinnedPairs: 'supo:pinned-pairs',
+  /** Benchmark pair selected on the price-detail view. A pair symbol, no PII. */
+  benchmarkPair: 'supo:benchmarkPair',
+  /** Append-only alert-rule version history (#645). Rule definitions only, no runtime state. */
+  alertRuleHistory: 'spo.alertRuleHistory.v1',
+  /** Chart technical-indicator toggles + periods (ChartToolbar). No PII. */
+  chartIndicators: 'supo:chart-indicators',
+  /** Recent pair-search history (PairSearchBar). Pair symbols, no PII. */
+  pairSearchRecent: 'pairSearchRecent',
+  /** Keyboard-shortcut rebinding map (ShortcutHelp). No PII. */
+  keyboardShortcuts: 'preferences.keyboardShortcuts',
+  /** `'1'` when the developer perf overlay is hidden (PerformanceOverlay). No PII. */
+  perfOverlayHidden: 'perf_overlay_hidden',
+  /** Anonymous developer-portal touchpoint log (#641). Opaque ids only, no PII. */
+  developerEvents: 'spo.developerEvents.v1',
+  /** Random per-browser anonymous id used only by developerCohorts (#641). No PII. */
+  developerAnonId: 'spo.anonId',
+  /** `'1'` once a warm cache has been hydrated (cacheWarming). No PII. */
+  hasWarmedCache: 'app:has-warmed-cache',
+  /** `'1'` once a session has recorded its start (useStartupMetrics). No PII. */
+  warmSession: 'warm:session',
+  /** Cold/warm start counters used to compute the field ratio (useStartupMetrics). No PII. */
+  startupCounts: 'startup:counts',
+  /** Watched governance parameter keys (#852). No PII. */
+  watchedParameters: 'stellar_watched_parameters',
+  /** Last-observed snapshots for watched parameters (#852). No PII. */
+  watchedParameterSnapshots: 'stellar_watched_parameter_snapshots',
+  /** Bounded field Core Web Vitals samples (#643). No identifiers. */
+  fieldVitals: 'spo.fieldVitals.v1',
+  /** Field-vitals consent flag (#643): `'granted'` or absent. No PII. */
+  fieldVitalsConsent: 'spo.fieldVitals.consent',
 } as const
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
 
+/**
+ * Session-scoped keys (`sessionStorage`). Cleared automatically when the tab closes,
+ * so these are intentionally **not** cleared by {@link clearAllData} — they're
+ * ephemeral, single-tab, single-session data.
+ *
+ * Never use this for anything the user would expect to survive a reload.
+ */
+export const SESSION_STORAGE_KEYS = {
+  /** `'true'` when the user connected a Stellar wallet before (WalletContext). */
+  walletWasConnected: 'stellar-oracle:wallet-was-connected',
+  /** PKCE code_verifier for the in-flight OAuth attempt (AuthContext). Single-use, cleared on callback. */
+  authPkceVerifier: 'stellar-oracle:auth-pkce-verifier',
+  /** OAuth CSRF state nonce for the in-flight attempt (AuthContext). Single-use, cleared on callback. */
+  authPkceState: 'stellar-oracle:auth-pkce-state',
+  /** OAuth provider id for the in-flight attempt (AuthContext). Not sensitive. */
+  authPkceProvider: 'stellar-oracle:auth-pkce-provider',
+  /** Post-sign-in return path (AuthContext). Not sensitive. */
+  authReturnTo: 'stellar-oracle:auth-return-to',
+  /** Server version for which the API-mismatch banner was dismissed (ApiVersionBanner). */
+  apiVersionWarningDismissed: 'api_version_warning_dismissed',
+  /** Random per-tab id used by the WebSocket leader election (wsLeaderElection). No PII. */
+  wsLeaderTabId: '__supo_tab_id__',
+  /** Bot credentials (Telegram token, Discord webhook URL) — session-only per storage policy. */
+  botSecrets: 'stellar-oracle-bot-secrets',
+} as const
+
+export type SessionStorageKey = (typeof SESSION_STORAGE_KEYS)[keyof typeof SESSION_STORAGE_KEYS]
+
 /** IndexedDB stores cleared by {@link clearAllData}. */
 const IDB_STORES = ['prices', 'history', 'preferences'] as const
+
+/** Local-storage prefixes whose individual keys are dynamic (e.g. `hmr-<key>`). */
+const LOCAL_PREFIXES = [] as const
+/** Session-storage prefixes whose individual keys are dynamic (e.g. `__kiro_tab_id_<channel>`). */
+const SESSION_PREFIXES = ['hmr-', '__kiro_tab_id_'] as const
+
+// ---------------------------------------------------------------------------
+// localStorage raw helpers
+// ---------------------------------------------------------------------------
 
 /** Reads a raw string and distinguishes an absent key from unavailable storage. */
 export function readRawResult(key: StorageKey): { available: boolean; value: string | null } {
@@ -185,6 +254,118 @@ export function remove(key: StorageKey): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// sessionStorage raw helpers
+// ---------------------------------------------------------------------------
+//
+// Same failure-tolerance contract as the localStorage helpers. sessionStorage is
+// cleared by the tab closing on its own, so clearAllData() does not touch it —
+// but all reads/writes still funnel through here so ESLint's no-restricted-globals
+// rule can be enforced and the inventory can be grepped in one place.
+
+/** Reads a session-scoped raw string. Returns `null` when absent or unavailable. */
+export function readSessionRaw(key: SessionStorageKey): string | null {
+  try {
+    return sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/** Reads and parses a session-scoped JSON value, falling back on any failure. */
+export function readSessionJson<T>(key: SessionStorageKey, fallback: T): T {
+  const raw = readSessionRaw(key)
+  if (raw === null) return fallback
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+/** Writes a session-scoped raw string. Returns `false` when storage is unavailable. */
+export function writeSessionRaw(key: SessionStorageKey, value: string): boolean {
+  try {
+    sessionStorage.setItem(key, value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Serializes and writes a session-scoped JSON value. */
+export function writeSessionJson(key: SessionStorageKey, value: unknown): boolean {
+  try {
+    return writeSessionRaw(key, JSON.stringify(value))
+  } catch {
+    return false
+  }
+}
+
+/** Removes a single session-scoped key. */
+export function removeSession(key: SessionStorageKey): void {
+  try {
+    sessionStorage.removeItem(key)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Prefix helpers for dynamic keys (HMR state, broadcast tab ids)
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads a prefixed session-scoped key (e.g. `hmr-counter`). Used by utilities that
+ * key by a runtime id rather than a fixed name.
+ */
+export function readSessionPrefixed(prefix: (typeof SESSION_PREFIXES)[number], suffix: string): string | null {
+  try {
+    return sessionStorage.getItem(prefix + suffix)
+  } catch {
+    return null
+  }
+}
+
+/** Writes a prefixed session-scoped key. Returns `false` when storage is unavailable. */
+export function writeSessionPrefixed(
+  prefix: (typeof SESSION_PREFIXES)[number],
+  suffix: string,
+  value: string,
+): boolean {
+  try {
+    sessionStorage.setItem(prefix + suffix, value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Removes a single prefixed session-scoped key. */
+export function removeSessionPrefixed(prefix: (typeof SESSION_PREFIXES)[number], suffix: string): void {
+  try {
+    sessionStorage.removeItem(prefix + suffix)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** Removes every session-scoped key starting with `prefix`. */
+export function clearSessionPrefix(prefix: (typeof SESSION_PREFIXES)[number]): void {
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i)
+      if (k?.startsWith(prefix)) sessionStorage.removeItem(k)
+    }
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reset hooks (durable outbox) + clearAllData
+// ---------------------------------------------------------------------------
+
 /**
  * Reset hook for the durable-write outbox, registered by
  * `utils/durableWrites.ts` at module load.
@@ -208,11 +389,18 @@ export function _registerDurableReset(fn: () => void): void {
  *
  * Intended for a "clear my data" control and for logout, once auth exists. Only keys
  * in {@link STORAGE_KEYS} are touched, so unrelated data on the origin is left alone.
+ *
+ * `sessionStorage` keys are NOT cleared: they're tab-scoped and disappear on tab
+ * close on their own. See {@link SESSION_STORAGE_KEYS}.
  */
 export async function clearAllData(): Promise<void> {
   durableResetHook?.()
   for (const key of Object.values(STORAGE_KEYS)) {
     remove(key)
+  }
+  for (const prefix of LOCAL_PREFIXES) {
+    // (empty today; kept for symmetry if a localStorage prefix is added later)
+    void prefix
   }
   await Promise.all(IDB_STORES.map((store) => idbCache.clear(store)))
   await timeSeries.clearAll()
@@ -234,12 +422,6 @@ const LS_WARN_THRESHOLD_BYTES = 4 * 1024 * 1024
  * encoding used by most browsers).
  *
  * Returns `0` when storage is unavailable.
- *
- * @example
- * ```ts
- * const { bytes, formatted } = getLocalStorageSize()
- * console.log(`localStorage used: ${formatted}`)
- * ```
  */
 export function getLocalStorageSize(): { bytes: number; formatted: string } {
   try {
@@ -257,15 +439,7 @@ export function getLocalStorageSize(): { bytes: number; formatted: string } {
   }
 }
 
-/**
- * Returns a per-key breakdown of localStorage usage for the app's own keys.
- *
- * @example
- * ```ts
- * const breakdown = getLocalStorageBreakdown()
- * // [{ key: 'price-alerts', bytes: 1024, formatted: '1.0 KB' }, ...]
- * ```
- */
+/** Returns a per-key breakdown of localStorage usage for the app's own keys. */
 export function getLocalStorageBreakdown(): Array<{ key: string; bytes: number; formatted: string }> {
   try {
     return Object.values(STORAGE_KEYS).map((key) => {
@@ -282,8 +456,6 @@ export function getLocalStorageBreakdown(): Array<{ key: string; bytes: number; 
  * Checks localStorage usage against {@link LS_WARN_THRESHOLD_BYTES} and logs a
  * console warning when the threshold is exceeded. Intended to be called on app
  * startup and after significant writes.
- *
- * This is a **monitoring aid only** — the app continues to function regardless.
  */
 export function checkStorageSizeWarning(): void {
   const { bytes, formatted } = getLocalStorageSize()
@@ -310,125 +482,63 @@ function formatBytes(bytes: number): string {
 /**
  * Read-only inventory of everything the app persists and why.
  * This is the authoritative record for storage security reviews.
- *
- * ## localStorage keys
- * | Key                    | Contents                                                           |
- * |------------------------|--------------------------------------------------------------------|
- * | price-alerts           | Alert objects: assetPair + thresholds. No PII, no secrets.        |
- * | alert-history          | Log of triggered alerts: pair, price, timestamp. No PII.          |
- * | notification-channels  | Channel routing config. Webhook URL stored; **signing secret is   |
- * |                        | NOT persisted** (memory-only in NotificationChannelsModal).        |
- * | analyticsOptOut        | '1' (opted out) or '0'. No PII.                                   |
- * | stellar-oracle-theme   | 'dark' or 'light'. No PII.                                        |
- * | feature-flag-bucket    | Random per-browser bucket id for sticky flag rollout. No PII.     |
- * | alert-health-dismissed | Ids of dismissed alert health flags (#493). No PII.                |
- * | pwa-install-dismissed-until | PWA install prompt snooze timestamp. No PII.                  |
- * | pwa-update-dismissed-until | PWA update banner snooze timestamp. No PII.                     |
- * | dismissed-explanations | Map of dismissed inline-explanation ids to dismissal times (#822). No PII. |
- * | sound-preferences      | Alert sound enabled flag + 0–1 volume (#308). No PII.             |
- *
- * ## IndexedDB stores (stellar-oracle DB)
- * | Store       | TTL      | Contents                                               |
- * |-------------|----------|--------------------------------------------------------|
- * | prices      | 5 min    | Aggregated price cache. LRU-evicted at 50 MB.          |
- * | history     | 5 min    | Price history cache. Same eviction policy.             |
- * | preferences | ∞        | User display settings and local portfolio snapshots.   |
- * | tsPoints    | per-tier | Time-series points. Retention + rollups, see           |
- * |             |          | docs/STORAGE_BUDGET.md.                                 |
- * | tsSeries    | ∞        | Time-series registrations (retention policy).          |
- *
- * Nothing sensitive is stored in either mechanism.
- * See `AGENTS.md` for the full data-handling policy.
  */
 export const STORAGE_INVENTORY = Object.freeze({
   localStorage: [
-    {
-      key: STORAGE_KEYS.alerts,
-      description: 'Alert thresholds per asset pair. No PII, no secrets.',
-    },
-    {
-      key: STORAGE_KEYS.alertHistory,
-      description: 'Log of triggered alerts (pair + price + timestamp). No PII.',
-    },
-    {
-      key: STORAGE_KEYS.inbox,
-      description: 'Inbox notices and read state, capped at 250 items and 90 days. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.notificationChannels,
-      description: 'Channel routing config. Webhook URL stored; signing secret is NOT persisted.',
-    },
-    {
-      key: STORAGE_KEYS.analyticsOptOut,
-      description: "Opt-out flag ('1' = opted out). No PII.",
-    },
-    {
-      key: STORAGE_KEYS.analyticsConsent,
-      description: 'Granular product analytics opt-in/opt-out consent preferences (#847). No PII.',
-    },
-    {
-      key: STORAGE_KEYS.theme,
-      description: "UI theme choice ('dark'/'light'/'system'). No PII.",
-    },
-    {
-      key: STORAGE_KEYS.themeLegacy,
-      description: 'Pre-#834 theme choice, migrated to the theme key on first read. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.featureFlagBucket,
-      description: 'Random per-browser bucket id for sticky percentage-rollout feature flags. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.alertHealthDismissed,
-      description: 'Ids of alert health flags the user has dismissed. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.pwaInstallDismissed,
-      description: 'Timestamp until which the PWA install prompt is snoozed. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.pwaUpdateDismissed,
-      description: 'Timestamp until which the PWA update banner is snoozed. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.dismissedExplanations,
-      description: 'Map of dismissed inline-explanation ids to dismissal times. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.soundPreferences,
-      description: 'Alert sound enabled flag + 0–1 volume. No PII.',
-    },
-    {
-      key: STORAGE_KEYS.pinnedPairs,
-      description: 'Last-known price snapshots of pinned pairs for offline access (#831). No PII.',
-    },
+    { key: STORAGE_KEYS.alerts, description: 'Alert thresholds per asset pair. No PII, no secrets.' },
+    { key: STORAGE_KEYS.alertHistory, description: 'Log of triggered alerts (pair + price + timestamp). No PII.' },
+    { key: STORAGE_KEYS.inbox, description: 'Inbox notices and read state, capped at 250 items and 90 days. No PII.' },
+    { key: STORAGE_KEYS.notificationChannels, description: 'Channel routing config. Webhook URL stored; signing secret is NOT persisted.' },
+    { key: STORAGE_KEYS.developerWebhooks, description: 'Developer webhook endpoints. Signing secrets remain session-only — NOT persisted to localStorage.' },
+    { key: STORAGE_KEYS.analyticsOptOut, description: "Opt-out flag ('1' = opted out). No PII." },
+    { key: STORAGE_KEYS.analyticsConsent, description: 'Granular product analytics consent preferences (#847). No PII.' },
+    { key: STORAGE_KEYS.theme, description: "UI theme choice ('dark'/'light'/'system'). No PII." },
+    { key: STORAGE_KEYS.themeLegacy, description: 'Pre-#834 theme choice, migrated to the theme key on first read. No PII.' },
+    { key: STORAGE_KEYS.featureFlagBucket, description: 'Random per-browser bucket id for sticky percentage-rollout feature flags. No PII.' },
+    { key: STORAGE_KEYS.alertHealthDismissed, description: 'Ids of alert health flags the user has dismissed. No PII.' },
+    { key: STORAGE_KEYS.pwaInstallDismissed, description: 'Timestamp until which the PWA install prompt is snoozed. No PII.' },
+    { key: STORAGE_KEYS.pwaUpdateDismissed, description: 'Timestamp until which the PWA update banner is snoozed. No PII.' },
+    { key: STORAGE_KEYS.dismissedExplanations, description: 'Map of dismissed inline-explanation ids to dismissal times. No PII.' },
+    { key: STORAGE_KEYS.soundPreferences, description: 'Alert sound enabled flag + 0–1 volume. No PII.' },
+    { key: STORAGE_KEYS.recentLanguages, description: 'Recently-used UI language codes, newest first. No PII.' },
+    { key: STORAGE_KEYS.activeNetwork, description: 'Developer-selected Stellar network. No PII.' },
+    { key: STORAGE_KEYS.onboardingTour, description: 'Onboarding tour progress. No PII.' },
+    { key: STORAGE_KEYS.firstComparisonGuide, description: 'First-comparison guide checkpoints. No PII.' },
+    { key: STORAGE_KEYS.moderationReports, description: 'Community moderation reports + decisions. Reporter identity never stored — No PII.' },
+    { key: STORAGE_KEYS.transparencyArchive, description: 'Dated transparency report snapshots. Aggregates only, No PII.' },
+    { key: STORAGE_KEYS.portfolioHoldings, description: 'User-entered local-only portfolio positions; no account sync. No PII.' },
+    { key: STORAGE_KEYS.pinnedPairs, description: 'Last-known price snapshots of pinned pairs for offline access (#831). No PII.' },
+    { key: STORAGE_KEYS.benchmarkPair, description: 'Benchmark pair symbol selected on PriceDetail. No PII.' },
+    { key: STORAGE_KEYS.alertRuleHistory, description: 'Append-only alert-rule version history. Rule definitions only, No PII.' },
+    { key: STORAGE_KEYS.chartIndicators, description: 'Chart technical-indicator toggles + periods. No PII.' },
+    { key: STORAGE_KEYS.pairSearchRecent, description: 'Recent pair-search history. Pair symbols only, No PII.' },
+    { key: STORAGE_KEYS.keyboardShortcuts, description: 'Keyboard-shortcut rebinding map. No PII.' },
+    { key: STORAGE_KEYS.perfOverlayHidden, description: "Perf overlay visibility flag ('1' = hidden). No PII." },
+    { key: STORAGE_KEYS.developerEvents, description: 'Anonymous developer-portal touchpoint log. Opaque ids only, No PII.' },
+    { key: STORAGE_KEYS.developerAnonId, description: 'Random per-browser anonymous id used only by developerCohorts. No PII.' },
+    { key: STORAGE_KEYS.hasWarmedCache, description: "Warm-cache marker ('1' once warmed). No PII." },
+    { key: STORAGE_KEYS.warmSession, description: "Warm-session marker ('1' once recorded). No PII." },
+    { key: STORAGE_KEYS.startupCounts, description: 'Cold/warm start counters used to compute the field ratio. No PII.' },
+    { key: STORAGE_KEYS.watchedParameters, description: 'Watched governance parameter keys. No PII.' },
+    { key: STORAGE_KEYS.watchedParameterSnapshots, description: 'Last-observed snapshots for watched parameters. No PII.' },
+    { key: STORAGE_KEYS.fieldVitals, description: 'Bounded field Core Web Vitals samples — route/device/connection aggregates, No PII.' },
+    { key: STORAGE_KEYS.fieldVitalsConsent, description: "Field-vitals consent flag ('granted' or absent). No PII." },
+  ],
+  sessionStorage: [
+    { key: SESSION_STORAGE_KEYS.walletWasConnected, description: "Wallet reconnection hint ('true' once connected). No PII." },
+    { key: SESSION_STORAGE_KEYS.authPkceVerifier, description: 'PKCE code_verifier for the in-flight OAuth attempt. Single-use, cleared on callback — NOT a bearer secret.' },
+    { key: SESSION_STORAGE_KEYS.authPkceState, description: 'OAuth CSRF state nonce. Single-use, cleared on callback.' },
+    { key: SESSION_STORAGE_KEYS.authPkceProvider, description: 'OAuth provider id for the in-flight attempt. Not sensitive.' },
+    { key: SESSION_STORAGE_KEYS.authReturnTo, description: 'Post-sign-in return path. Not sensitive.' },
+    { key: SESSION_STORAGE_KEYS.apiVersionWarningDismissed, description: 'Server version whose API-mismatch banner was dismissed. No PII.' },
+    { key: SESSION_STORAGE_KEYS.wsLeaderTabId, description: 'Random per-tab id used by the WebSocket leader election. No PII.' },
+    { key: SESSION_STORAGE_KEYS.botSecrets, description: 'Telegram bot token / Discord webhook URL. Session-only — NOT persisted to localStorage (tab close clears).' },
   ],
   indexedDB: [
-    {
-      store: 'prices' as const,
-      ttlMs: 5 * 60 * 1000,
-      description: 'Aggregated price cache. Expires after 5 min. LRU-evicted at 50 MB.',
-    },
-    {
-      store: 'history' as const,
-      ttlMs: 5 * 60 * 1000,
-      description: 'Price history cache. Same policy as prices.',
-    },
-    {
-      store: 'preferences' as const,
-      ttlMs: Infinity,
-      description: 'User preferences and local portfolio snapshots. No expiry; cleared by clearAllData().',
-    },
-    {
-      store: 'tsPoints' as const,
-      ttlMs: Infinity,
-      description:
-        'Time-series points (raw/hourly/daily). Tier retention windows, rollups, and index-backed range queries.',
-    },
-    {
-      store: 'tsSeries' as const,
-      ttlMs: Infinity,
-      description: 'Time-series series registrations (resolved retention policy).',
-    },
+    { store: 'prices' as const, ttlMs: 5 * 60 * 1000, description: 'Aggregated price cache. Expires after 5 min. LRU-evicted at 50 MB.' },
+    { store: 'history' as const, ttlMs: 5 * 60 * 1000, description: 'Price history cache. Same policy as prices.' },
+    { store: 'preferences' as const, ttlMs: Infinity, description: 'User preferences and local portfolio snapshots. No expiry; cleared by clearAllData().' },
+    { store: 'tsPoints' as const, ttlMs: Infinity, description: 'Time-series points (raw/hourly/daily). Tier retention windows, rollups, and index-backed range queries.' },
+    { store: 'tsSeries' as const, ttlMs: Infinity, description: 'Time-series series registrations (resolved retention policy).' },
   ],
 })

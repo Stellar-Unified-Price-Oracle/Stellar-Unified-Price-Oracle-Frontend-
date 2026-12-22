@@ -12,7 +12,7 @@ import { PreferencesProvider, usePreferences } from '../preferences/PreferencesC
 // ---------------------------------------------------------------------------
 // PriceContext + useAlerts + WebSocket integration (#329)
 // ---------------------------------------------------------------------------
-// Unlike useAlerts.test.ts (which mocks usePriceContext entirely) and
+// Unlike useAlerts.test.tsx (which mocks usePriceContext entirely) and
 // PriceContext.test.tsx (which never mounts a consumer of livePrices beyond a
 // bare test component), this exercises the real cross-module wiring: a
 // WebSocket price_update flows through the real PriceProvider into real

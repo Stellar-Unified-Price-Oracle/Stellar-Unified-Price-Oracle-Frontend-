@@ -9,9 +9,26 @@ async function gotoDashboard(page: import('@playwright/test').Page) {
   await expect(page.getByRole('heading', { name: 'Price Oracle Dashboard' })).toBeVisible({ timeout: 15_000 })
 }
 
-// ─── Full-page axe audits across all routes ──────────────────────────────────
+// ─── Full-page axe audits across all routes (#1204) ──────────────────────────
+// Derived from the route list in src/App.tsx so new routes are added here too.
 
-const ROUTES = ['/', '/dashboard', '/prices/BTC%2FUSD', '/api-docs', '/this-does-not-exist']
+const ROUTES = [
+  '/',
+  '/dashboard',
+  '/portfolio',
+  '/prices/BTC%2FUSD',
+  '/price/BTC%2FUSD',
+  '/api-docs',
+  '/webhooks',
+  '/inbox',
+  '/moderation',
+  '/transparency',
+  '/roadmap',
+  '/governance',
+  '/security',
+  '/developer-insights',
+  '/this-does-not-exist',   // 404 page
+]
 
 for (const route of ROUTES) {
   test(`route ${route} has no automatically detectable axe violations`, async ({ page }) => {
@@ -23,6 +40,33 @@ for (const route of ROUTES) {
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
   })
 }
+
+// ─── Light theme axe audit (#1204) ───────────────────────────────────────────
+
+for (const route of ['/', '/dashboard', '/prices/BTC%2FUSD']) {
+  test(`[light] route ${route} has no axe violations in light theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto(route)
+    await page.waitForLoadState('networkidle')
+
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+  })
+}
+
+// ─── RTL locale axe audit (#1204) ────────────────────────────────────────────
+
+test('[rtl] dashboard has no axe violations in an RTL locale', async ({ page }) => {
+  // Inject dir=rtl so the layout switches to RTL without needing a full i18n locale
+  await page.goto('/dashboard')
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([])
+})
 
 // ─── Tab order: every interactive element on the dashboard is reachable ──────
 
@@ -41,8 +85,6 @@ test('tab order through the dashboard reaches nav, search, and filter controls w
     if (label) seenLabels.add(label)
   }
 
-  // A healthy tab order visits a variety of distinct focusable elements —
-  // if focus were stuck on one element (a focus trap bug) this would be 1.
   expect(seenLabels.size).toBeGreaterThan(5)
 })
 
@@ -64,9 +106,6 @@ test('focus returns to a sensible element after closing the alert modal', async 
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible({ timeout: 5_000 })
 
-  // Focus must not have been dropped back to <body> — that reads as "lost" to
-  // screen reader users. Allow a beat for focus restoration to settle (it can
-  // race the dialog's unmount on slow CI runners).
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.tagName?.toLowerCase()), { timeout: 5_000 })
     .not.toBe('body')
@@ -90,8 +129,6 @@ test('connection status changes are announced via a live region', async ({ page 
 
   const status = page.locator('[role="status"]').first()
   await expect(status).toBeVisible({ timeout: 10_000 })
-  // role=status has an implicit aria-live="polite" — verify no explicit
-  // override weakens that contract.
   const ariaLive = await status.getAttribute('aria-live')
   if (ariaLive !== null) {
     expect(['polite', 'assertive']).toContain(ariaLive)
@@ -126,7 +163,7 @@ test('animations are disabled when prefers-reduced-motion is set', async ({ page
     const el = document.querySelector('[class*="animate"], [class*="transition"]') || document.body
     const style = getComputedStyle(el)
     const duration = parseFloat(style.transitionDuration || '0') + parseFloat(style.animationDuration || '0')
-    return duration <= 0.02 // 0.01ms rounds to ~0 seconds
+    return duration <= 0.02
   })
   expect(hasInstantTransitions).toBe(true)
 })
@@ -135,7 +172,7 @@ test('animations are disabled when prefers-reduced-motion is set', async ({ page
 
 test('"?" opens the keyboard shortcut help dialog', async ({ page }) => {
   await gotoDashboard(page)
-  await page.locator('body').click() // ensure focus isn't in an input first
+  await page.locator('body').click()
 
   await page.keyboard.press('?')
   const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })

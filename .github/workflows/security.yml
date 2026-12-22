@@ -26,7 +26,7 @@ jobs:
           node-version: 20
 
       - name: Verify threat model covers all trust boundaries and external origins
-        run: node scripts/check-threat-model.mjs
+        run: node scripts/check-threat-model-drift.mjs
 
       - name: Verify each mitigation links to code and a test
-        run: node scripts/check-threat-model.mjs --require-links
+        run: node scripts/check-threat-model-drift.mjs --require-links

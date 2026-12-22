@@ -69,6 +69,21 @@ function livePricesMap(pair: string, price: number, timestamp = Date.now()): Map
   return map
 }
 
+/**
+ * Builds a typed `usePriceContext` mock value. Tests override only the fields
+ * the behaviour under test reads; the neutral defaults keep the rest of the
+ * context inert (no prices, no live ticks).
+ */
+function priceContextMock(
+  overrides: Partial<ReturnType<typeof usePriceContext>> = {},
+): ReturnType<typeof usePriceContext> {
+  return {
+    livePrices: new Map(),
+    prices: [],
+    ...overrides,
+  } as ReturnType<typeof usePriceContext>
+}
+
 /** Builds a complete addAlert input with safe defaults for the fields tests don't exercise. */
 function makeAlertInput(overrides: Record<string, unknown> = {}) {
   return {
@@ -121,9 +136,7 @@ beforeEach(() => {
   // The alert-create rate limiter is a module-level singleton (5/min); reset it
   // so earlier tests in this file don't exhaust the budget for later ones.
   getLimiter('alertCreate').reset()
-  vi.mocked(usePriceContext).mockReturnValue({ livePrices: new Map(), prices: [] } as unknown as ReturnType<
-    typeof usePriceContext
-  >)
+  vi.mocked(usePriceContext).mockReturnValue(priceContextMock())
   addToastMock.mockClear()
 })
 
@@ -141,11 +154,9 @@ describe('useAlerts', () => {
     const records = [90, 110, 90].map(price =>
       computeAttribution({ ...data, type: 'price_update', price }, {}, null),
     )
-    vi.mocked(usePriceContext).mockReturnValue({
-      ...usePriceContext(),
-      livePrices,
-      attributionHistory: new Map([[pair, records]]),
-    })
+    vi.mocked(usePriceContext).mockReturnValue(
+      priceContextMock({ livePrices, attributionHistory: new Map([[pair, records]]) }),
+    )
     const { result } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
     expect(result.current.alertHistory[0]?.price).toBe(110)
   })
@@ -294,19 +305,13 @@ describe('useAlerts', () => {
     })
 
     act(() => {
-      vi.mocked(usePriceContext).mockReturnValue({
-        livePrices: new Map(),
-        prices: [snapshot(['chainlink'])],
-      } as ReturnType<typeof usePriceContext>)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ prices: [snapshot(['chainlink'])] }))
       rerender()
     })
     expect(addToastMock).not.toHaveBeenCalled()
 
     act(() => {
-      vi.mocked(usePriceContext).mockReturnValue({
-        livePrices: new Map(),
-        prices: [snapshot(['redstone'])],
-      } as ReturnType<typeof usePriceContext>)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ prices: [snapshot(['redstone'])] }))
       rerender()
     })
 
@@ -325,10 +330,7 @@ describe('useAlerts', () => {
     )
 
     act(() => {
-      vi.mocked(usePriceContext).mockReturnValue({
-        livePrices: new Map(),
-        prices: [snapshot([], Date.now() - 6 * 60_000)],
-      } as ReturnType<typeof usePriceContext>)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ prices: [snapshot([], Date.now() - 6 * 60_000)] }))
       rerender()
     })
     expect(addToastMock).toHaveBeenCalledTimes(2)
@@ -350,10 +352,9 @@ describe('useAlerts', () => {
     seedLegacyAlert({ triggerOnce: true, notifyOnRecovery: true, channels: ['webhook'] })
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true } as Response)
     const currentPriceContext = vi.mocked(usePriceContext)()
-    vi.mocked(usePriceContext).mockReturnValue({
-      ...currentPriceContext,
-      livePrices: livePricesMap('BTC/USD', 150),
-    })
+    vi.mocked(usePriceContext).mockReturnValue(
+      priceContextMock({ ...currentPriceContext, livePrices: livePricesMap('BTC/USD', 150) }),
+    )
     const { result, rerender } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
 
     expect(result.current.alerts[0].active).toBe(false)
@@ -361,10 +362,9 @@ describe('useAlerts', () => {
 
     act(() => {
       vi.setSystemTime(firstTick + 6 * 60_000)
-      vi.mocked(usePriceContext).mockReturnValue({
-        ...currentPriceContext,
-        livePrices: livePricesMap('BTC/USD', 90, firstTick),
-      })
+      vi.mocked(usePriceContext).mockReturnValue(
+        priceContextMock({ ...currentPriceContext, livePrices: livePricesMap('BTC/USD', 90, firstTick) }),
+      )
       rerender()
     })
 
@@ -374,10 +374,9 @@ describe('useAlerts', () => {
 
     act(() => {
       vi.setSystemTime(firstTick + 6 * 60_000 + 1_000)
-      vi.mocked(usePriceContext).mockReturnValue({
-        ...currentPriceContext,
-        livePrices: livePricesMap('BTC/USD', 90),
-      })
+      vi.mocked(usePriceContext).mockReturnValue(
+        priceContextMock({ ...currentPriceContext, livePrices: livePricesMap('BTC/USD', 90) }),
+      )
       rerender()
     })
 
@@ -420,9 +419,7 @@ describe('useAlerts', () => {
 
     it('the migrated condition group evaluates equivalently to the old threshold logic', () => {
       seedLegacyAlert({ upperThreshold: 100, lowerThreshold: 50 })
-      vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 150) } as ReturnType<
-        typeof usePriceContext
-      >)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 150) }))
       const { result } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
       expect(result.current.alerts[0].fireCount).toBe(1)
       expect(result.current.alerts[0].lastTriggeredAt).not.toBeNull()
@@ -450,9 +447,7 @@ describe('useAlerts', () => {
           ],
         },
       })
-      vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 150) } as ReturnType<
-        typeof usePriceContext
-      >)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 150) }))
       const { result } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
 
       expect(result.current.alerts[0].escalationState?.firedStepIds).toContain('step-immediate')
@@ -476,9 +471,7 @@ describe('useAlerts', () => {
           ],
         },
       })
-      vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 150) } as ReturnType<
-        typeof usePriceContext
-      >)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 150) }))
       const { result, rerender } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
       expect(result.current.alerts[0].escalationState?.firedStepIds).toEqual(['step-immediate'])
 
@@ -486,9 +479,7 @@ describe('useAlerts', () => {
       // fresh (but same-priced) livePrices Map, mirroring a real price tick.
       vi.setSystemTime(t0 + 16 * 60 * 1000)
       act(() => {
-        vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 150) } as ReturnType<
-          typeof usePriceContext
-        >)
+        vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 150) }))
         rerender()
       })
 
@@ -502,16 +493,12 @@ describe('useAlerts', () => {
         upperThreshold: 100,
         escalationPolicy: { enabled: true, steps: [{ id: 'step-immediate', channel: 'inApp', delayMinutes: 0 }] },
       })
-      vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 150) } as ReturnType<
-        typeof usePriceContext
-      >)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 150) }))
       const { result, rerender } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
       expect(result.current.alerts[0].escalationState).not.toBeNull()
 
       act(() => {
-        vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 10) } as ReturnType<
-          typeof usePriceContext
-        >)
+        vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 10) }))
         rerender()
       })
 
@@ -523,9 +510,7 @@ describe('useAlerts', () => {
         upperThreshold: 100,
         escalationPolicy: { enabled: false, steps: [{ id: 's1', channel: 'inApp', delayMinutes: 0 }] },
       })
-      vi.mocked(usePriceContext).mockReturnValue({ livePrices: livePricesMap('BTC/USD', 150) } as ReturnType<
-        typeof usePriceContext
-      >)
+      vi.mocked(usePriceContext).mockReturnValue(priceContextMock({ livePrices: livePricesMap('BTC/USD', 150) }))
       const { result } = renderHook(() => useAlerts(), { wrapper: AlertHarness })
       expect(result.current.alerts[0].escalationState).toBeNull()
     })

@@ -2,14 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { config } from '../config'
 import { createPkceParams } from './pkce'
 import { OAUTH_PROVIDERS, buildAuthorizeUrl, redirectUri, type OAuthProviderId } from './oauthProviders'
-import { fetchSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
+import { checkSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
 import { isSessionExpiry } from './sessionExpiry'
-
-/** Session-storage keys for the in-flight PKCE attempt. Single-use, non-credential nonces only. */
-const PKCE_VERIFIER_KEY = 'stellar-oracle:auth-pkce-verifier'
-const PKCE_STATE_KEY = 'stellar-oracle:auth-pkce-state'
-const PKCE_PROVIDER_KEY = 'stellar-oracle:auth-pkce-provider'
-const RETURN_TO_KEY = 'stellar-oracle:auth-return-to'
+import {
+  SESSION_STORAGE_KEYS,
+  readSessionRaw,
+  writeSessionRaw,
+  removeSession,
+} from '../utils/storage'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
@@ -32,11 +32,9 @@ export type AuthScope =
  * entry here is caught by the authz coverage test (and thus CI).
  */
 export const ROUTE_SCOPES = {
-  '/wallet': 'wallet:read',
-  '/wallet/send': 'wallet:write',
-  '/developer': 'developer:read',
-  '/developer/settings': 'developer:write',
-  '/admin': 'admin',
+  '/webhooks': 'developer:read',
+  '/developer-insights': 'developer:read',
+  '/moderation': 'admin',
 } as const satisfies Record<string, AuthScope>
 
 export type GatedRoute = keyof typeof ROUTE_SCOPES
@@ -100,16 +98,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hadSessionRef = useRef(false)
 
   const refresh = useCallback(async () => {
-    const session = await fetchSession()
+    const result = await checkSession()
     if (!mountedRef.current) return
-    const next: AuthStatus = session ? 'authenticated' : 'unauthenticated'
-    // fetchSession also maps network failures to null, so a brief outage can
-    // read as an expiry. Accepted: the warning is dismissible and non-destructive.
-    if (isSessionExpiry(statusRef.current, next)) setSessionExpired(true)
-    if (session) setSessionExpired(false)
-    statusRef.current = next
-    setUser(session)
-    setStatus(next)
+
+    if (result.state === 'authenticated') {
+      setSessionExpired(false)
+      statusRef.current = 'authenticated'
+      setUser(result.user)
+      setStatus('authenticated')
+      return
+    }
+
+    if (result.state === 'expired') {
+      // The server explicitly rejected the session. Only treat this as an
+      // expiry (with the UI warning) when we previously had a live session —
+      // a visitor who was never signed in is not "expired".
+      const next: AuthStatus = 'unauthenticated'
+      if (isSessionExpiry(statusRef.current, next)) setSessionExpired(true)
+      statusRef.current = next
+      setUser(null)
+      setStatus(next)
+      return
+    }
+
+    // result.state === 'unavailable' — the check could not complete (network
+    // failure, 5xx). Do not throw away a live session over a flaky connection.
+    if (statusRef.current === 'authenticated') {
+      // Keep the signed-in state; the next tick will try again.
+      return
+    }
+    if (statusRef.current === 'loading') {
+      // An initial check that cannot complete settles to signed out rather
+      // than hanging in `loading` forever.
+      statusRef.current = 'unauthenticated'
+      setStatus('unauthenticated')
+    }
   }, [])
 
   const dismissSessionExpired = useCallback(() => setSessionExpired(false), [])
@@ -131,10 +154,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null)
     const provider = OAUTH_PROVIDERS[providerId]
     const { verifier, challenge, state } = await createPkceParams()
-    sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier)
-    sessionStorage.setItem(PKCE_STATE_KEY, state)
-    sessionStorage.setItem(PKCE_PROVIDER_KEY, providerId)
-    sessionStorage.setItem(RETURN_TO_KEY, returnTo)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authPkceVerifier, verifier)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authPkceState, state)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authPkceProvider, providerId)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authReturnTo, returnTo)
     window.location.assign(buildAuthorizeUrl(provider, { state, codeChallenge: challenge }))
   }, [])
 
@@ -144,16 +167,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const returnedState = params.get('state')
     const oauthError = params.get('error')
 
-    const expectedState = sessionStorage.getItem(PKCE_STATE_KEY)
-    const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY)
-    const providerId = sessionStorage.getItem(PKCE_PROVIDER_KEY) as OAuthProviderId | null
-    const returnTo = sessionStorage.getItem(RETURN_TO_KEY) ?? '/'
+    const expectedState = readSessionRaw(SESSION_STORAGE_KEYS.authPkceState)
+    const verifier = readSessionRaw(SESSION_STORAGE_KEYS.authPkceVerifier)
+    const providerId = readSessionRaw(SESSION_STORAGE_KEYS.authPkceProvider) as OAuthProviderId | null
+    const returnTo = readSessionRaw(SESSION_STORAGE_KEYS.authReturnTo) ?? '/'
 
     // Single-use: clear the PKCE nonces as soon as we've read them, regardless of outcome.
-    sessionStorage.removeItem(PKCE_VERIFIER_KEY)
-    sessionStorage.removeItem(PKCE_STATE_KEY)
-    sessionStorage.removeItem(PKCE_PROVIDER_KEY)
-    sessionStorage.removeItem(RETURN_TO_KEY)
+    removeSession(SESSION_STORAGE_KEYS.authPkceVerifier)
+    removeSession(SESSION_STORAGE_KEYS.authPkceState)
+    removeSession(SESSION_STORAGE_KEYS.authPkceProvider)
+    removeSession(SESSION_STORAGE_KEYS.authReturnTo)
 
     if (oauthError) throw new Error(`Provider denied sign-in: ${oauthError}`)
     if (!code || !returnedState || !verifier || !providerId) throw new Error('Sign-in response is incomplete.')

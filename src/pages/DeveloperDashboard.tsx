@@ -19,7 +19,17 @@ interface UsageResponse {
   keys: KeyUsage[];
 }
 
-// Mock data until the backend usage endpoint is available.
+/**
+ * The developer usage endpoint. If it responds 200 with a JSON body in the
+ * {@link UsageResponse} shape, the charts render real data. If the request
+ * fails or the shape is wrong, the component falls back to {@link MOCK_USAGE}
+ * and shows a "Sample data" badge so users are never misled about the
+ * provenance of the numbers.
+ */
+const USAGE_ENDPOINT = '/api/developer/usage';
+
+// Fallback data shown when the usage endpoint is not yet deployed, or when the
+// request fails. The badge in the header makes it unmistakable.
 const MOCK_USAGE: UsageResponse = {
   daily: [
     { date: '2024-06-01', requests: 1240, clientErrors: 42, serverErrors: 6 },
@@ -37,9 +47,23 @@ const MOCK_USAGE: UsageResponse = {
   ],
 };
 
-async function fetchUsage(): Promise<UsageResponse> {
-  // TODO: replace with real usage endpoint once available.
-  return MOCK_USAGE;
+type FetchOutcome =
+  | { kind: 'live'; usage: UsageResponse }
+  | { kind: 'demo'; usage: UsageResponse };
+
+async function fetchUsage(): Promise<FetchOutcome> {
+  try {
+    const res = await fetch(USAGE_ENDPOINT);
+    if (!res.ok) throw new Error(`Usage endpoint returned ${res.status}`);
+    const data = (await res.json()) as UsageResponse;
+    // Minimal shape check: an empty-but-valid response is fine, a missing array is not.
+    if (!Array.isArray(data.daily) || !Array.isArray(data.keys)) {
+      throw new Error('Usage endpoint returned an unexpected shape');
+    }
+    return { kind: 'live', usage: data };
+  } catch {
+    return { kind: 'demo', usage: MOCK_USAGE };
+  }
 }
 
 function RequestsPerDayChart({ daily }: { daily: DailyUsage[] }) {
@@ -121,14 +145,17 @@ function RateLimitChart({ keys }: { keys: KeyUsage[] }) {
 
 export default function DeveloperDashboard() {
   const [usage, setUsage] = useState<UsageResponse | null>(null);
+  const [provenance, setProvenance] = useState<'live' | 'demo' | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetchUsage()
-      .then((data) => {
-        if (!cancelled) setUsage(data);
+      .then((outcome) => {
+        if (cancelled) return;
+        setUsage(outcome.usage);
+        setProvenance(outcome.kind);
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load usage');
@@ -155,6 +182,14 @@ export default function DeveloperDashboard() {
       <header className="developer-dashboard-header">
         <h2>Developer usage</h2>
         <p className="developer-dashboard-total">Total requests: {totalRequests}</p>
+        {provenance === 'demo' && (
+          <span
+            className="developer-dashboard-badge"
+            title="The developer usage endpoint is not available — showing sample data"
+          >
+            Sample data
+          </span>
+        )}
       </header>
       <RequestsPerDayChart daily={usage.daily} />
       <ErrorSplitChart daily={usage.daily} />
