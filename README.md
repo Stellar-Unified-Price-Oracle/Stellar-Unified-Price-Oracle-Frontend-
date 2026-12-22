@@ -76,5 +76,5 @@ roll forward again.
 <!-- handsoff-issue-1030 -->
 - #1030: [Epic] Stabilize main and kick off the next phase
 
-<!-- handsoff-issue-1092 -->
-- #1092: [Stabilize] PriceProofPanel uses the `PriceProof` type without importing it (still failing after #938 was closed)
+<!-- handsoff-issue-1098 -->
+- #1098: [Stabilize] ParameterRegistryPanel mixes `ParameterEntry` and `ParameterRecord` (34 type errors) (still failing after #936 was closed)
