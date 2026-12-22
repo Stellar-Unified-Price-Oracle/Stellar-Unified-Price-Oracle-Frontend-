@@ -14,7 +14,7 @@ export type ChartTimezone = 'UTC' | 'Local' | 'America/New_York' | 'Europe/Londo
  * `always` ignores dismissals.
  */
 export type ExplanationReappearPolicy = 'never' | 'weekly' | 'always'
-export type LocaleCode = 'auto' | 'en-US' | 'de-DE' | 'fr-FR' | 'ja-JP' | 'es-ES' | 'ar-SA' | 'he' | 'pt-BR'
+export type LocaleCode = 'auto' | 'en-US' | 'de-DE' | 'fr-FR' | 'ja-JP' | 'es-ES' | 'ar-SA' | 'he' | 'pt-BR' | 'zh-CN'
 /** `auto` keeps the scale-based precision of `formatPrice`; a number fixes the decimal places. */
 export type PricePrecision = 'auto' | 2 | 4 | 6 | 8
 /** Table columns the user can hide. Pair, price, and the alert action always show. */

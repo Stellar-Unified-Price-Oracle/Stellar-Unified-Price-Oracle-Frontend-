@@ -99,6 +99,9 @@ export function Layout({ children }: { children: ReactNode }): ReactElement {
 
   useRegisterCommands(alertPanelCommands)
 
+  const kpiEnabled =
+    import.meta.env.DEV || import.meta.env.VITE_ENABLE_KPI_INSIGHTS === 'true'
+
   const NAV_ITEMS = [
     { path: '/', label: t('nav.home'), preload: preloadLanding },
     { path: '/dashboard', label: t('nav.dashboard'), preload: preloadDashboard },
@@ -107,6 +110,7 @@ export function Layout({ children }: { children: ReactNode }): ReactElement {
     { path: '/roadmap', label: 'Roadmap' },
     { path: '/api-docs', label: t('nav.apiDocs'), preload: preloadApiDocs },
     { path: '/webhooks', label: 'Webhooks' },
+    ...(kpiEnabled ? [{ path: '/kpi', label: 'KPI Insights' }] : []),
   ]
 
   return (

@@ -28,6 +28,8 @@ const LANGUAGE_TO_LOCALE_MAP: Record<SupportedLanguage, string> = {
   ja: 'ja-JP',
   ar: 'ar-SA',
   he: 'he',
+  'pt-BR': 'pt-BR',
+  'zh-CN': 'zh-CN',
 }
 
 /**
@@ -106,6 +108,7 @@ export const SUPPORTED_LOCALES: LocaleCode[] = [
   'ar-SA',
   'he',
   'pt-BR',
+  'zh-CN',
 ]
 
 /**

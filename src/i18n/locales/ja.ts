@@ -1,3 +1,5 @@
+import type en from './en'
+
 const ja = {
   nav: {
     home: 'ホーム',
@@ -267,6 +269,10 @@ const ja = {
       title: '再テスト時に通知',
       description: '価格がこの突破済みレベルを離れた後、再び入った場合にも発火します。',
     },
+    recovery: {
+      title: '条件が解除されたときに通知',
+      description: 'このルールが一致しなくなったとき、同じ有効チャンネルで回復通知を送信します。',
+    },
     lifecycle: {
       title: 'ルールのスケジュール',
       expiryLabel: '有効期限（任意）',
@@ -437,6 +443,35 @@ const ja = {
       count_one: '{{count}}件のアラートが発火',
       count_other: '{{count}}件のアラートが発火',
       priceAt: '価格: ${{price}}',
+      tickEvidence: '正確なティック証拠を表示',
+      tickTime: 'ティック時刻',
+      tickConfidence: '信頼度',
+      tickSources: '寄与ソース',
+      sourcePrices: 'ソース別ティック価格',
+      tickUnavailable: '価格フィードによって提供されていません',
+      evaluationTimeline: 'ルール評価タイムライン ({{count}})',
+      evaluationTimelineLabel: '最近のルール評価',
+      noEvaluations: 'まだ評価イベントはありません。ルール確認を待っています。',
+      conditionResult: '{{field}} {{operator}} {{expected}}; 観測値 {{actual}} — {{result}}',
+      matched: '一致',
+      notMatched: '不一致',
+      fields: {
+        price: '価格',
+        percentageChange: 'パーセンテージ変化',
+        schedule: 'スケジュール',
+      },
+      evaluationReasons: {
+        inactive: 'ルールは非アクティブです',
+        snoozed: 'ルールはスヌーズ中です',
+        priceUnavailable: '現在の価格ティックが利用できません',
+        stalePrice: '価格ティックが古くなっています；新しいデータを待っています',
+        baselineReset: 'パーセンテージのベースラインが初期化されました；このティックは評価されませんでした',
+        cooldown: '条件が一致しました；クールダウンの期限切れを待っています',
+        conditionNotMet: '条件が満たされませんでした',
+        conditionMatched: '条件が満たされました',
+        thresholdCleared: 'しきい値条件がクリアされました',
+        notAvailable: '利用不可',
+      },
     },
     escalation: {
       label: 'エスカレーション：',
@@ -571,6 +606,28 @@ const ja = {
       copyProofPayload: '証明ペイロードをコピー',
       copied: 'クリップボードにコピーしました',
       copyFailed: 'クリップボードへのコピーに失敗しました',
+      downloadProof: '証明書をダウンロード（JSON）',
+      downloadSuccess: '証明書バンドルをダウンロードしました',
+      downloadError: '証明書バンドルのダウンロードに失敗しました',
+      guideToggleShow: 'この証明書を独立して検証する方法',
+      guideToggleHide: '独立した検証ガイドを非表示',
+      guideTitle: '独立した証明書検証ガイド',
+      guideDescription:
+        'エクスポートされた証明書ペイロードは、このフロントエンドを信頼せずに、オフラインまたはSoroban RPCを介して独立して検証できます。',
+      cliCommandLabel: 'Soroban CLIクエリコマンド',
+      copyCliCommand: 'CLIコマンドをコピー',
+      step1Title: '1. オンチェーントランザクションとレジャーアンカーを検証',
+      step1Detail:
+        'Stellar HorizonまたはSoroban RPCでトランザクションハッシュとレジャーシーケンスを検証し、集約状態がオンチェーンで確定していることを確認します。',
+      step2Title: '2. Sorobanコントラクトを直接クエリ',
+      step2Detail:
+        'Soroban CLIコマンドを実行して、デプロイされたオラクルコントラクトに対してget_proofメソッドを直接クエリします。',
+      step3Title: '3. Ed25519暗号署名を検証',
+      step3Detail:
+        '集約コミットメントと各ソース寄与の個別署名を、報告された公開鍵に対して検証します。',
+      step4Title: '4. 集約コンセンサスと信頼度を確認',
+      step4Detail:
+        '公開された集約価格が、寄与するすべてのオラクルソースの確定的中央値と信頼度重み付けを表していることを検証します。',
     },
   },
 
@@ -636,6 +693,14 @@ const ja = {
     privacy: {
       enableAnalytics: '分析を有効にする',
       enableAnalyticsDesc: 'プライバシーに配慮した機能利用分析を許可します（オプトアウト可能）。',
+      granularHeading: '詳細なデータカテゴリ',
+      granularSubheading: '許可する非識別テレメトリカテゴリを選択してください。',
+      optInAll: 'すべて',
+      optOutAll: 'なし',
+      resetDefaults: 'カテゴリをデフォルトにリセット',
+      savedLocally: 'ローカルに保存済み',
+      dntDetected: 'Do Not Track（DNT）ヘッダーが検出されました',
+      dntDetectedDesc: 'お使いのブラウザはトラッキングしないよう要求しています。すべての製品分析収集が自動的に無効化されています。',
     },
     language: {
       label: 'インターフェース言語',
@@ -789,6 +854,6 @@ const ja = {
       toggle: 'ライト/ダークを切り替え',
     },
   },
-} as const
+} satisfies typeof en
 
 export default ja
