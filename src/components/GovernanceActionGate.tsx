@@ -10,7 +10,6 @@ import { memo, type ReactElement, type ReactNode } from 'react'
 import type { GovernanceAction, GovernanceRole } from '../types/governancePermissions'
 import { useGovernancePermissions } from '../hooks/useGovernancePermissions'
 import {
-  GOVERNANCE_ACTION_LABELS,
   GOVERNANCE_ROLE_BADGES,
   GOVERNANCE_ROLE_LABELS,
 } from '../utils/governancePermissions'

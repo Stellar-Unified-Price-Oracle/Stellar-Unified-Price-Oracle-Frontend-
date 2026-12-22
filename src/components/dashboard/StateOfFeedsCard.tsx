@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePriceContext } from '../../context/PriceContext';
 import { useAlerts } from '../../hooks/useAlerts';
 import { deriveSourceHealths } from '../../utils/sourceHealth';
-import { STORAGE_KEYS, readJson, writeJson, remove } from '../../utils/storage';
+import { STORAGE_KEYS, readJson, writeJson } from '../../utils/storage';
 import type { AlertHistoryEntry, PriceData } from '../../types';
 
 interface StateOfFeedsCardProps {

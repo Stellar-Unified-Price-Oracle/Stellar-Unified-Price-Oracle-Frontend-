@@ -6,7 +6,6 @@ import type {
   SourceReputationScore,
   SourceIncentiveSummary,
   PriceDispute,
-  SourceCertification,
   PriceData,
   PriceHistoryResponse,
   PriceProof,
@@ -27,7 +26,6 @@ import {
   SourceReputationScoreSchema,
   SourceIncentiveSummarySchema,
   PriceDisputeSchema,
-  OperatorDisclosureSchema,
 } from './schemas'
 import { validate } from './validate'
 import { getAcceptVersionHeader } from './version'

@@ -15,11 +15,11 @@
 
 import { memo, useState, useEffect, useCallback } from 'react'
 import { subscribePerformance, type PerformanceSnapshot } from '../utils/performanceMonitor'
-import { subscribeRenderInfo, getRenderCounts, type RenderInfo } from '../hooks/useRenderTracker'
-import { RpcHealthPanel } from './RpcHealthPanel'
+import { subscribeRenderInfo, getRenderCounts } from '../hooks/useRenderTracker'
 import { getWorkerPoolDiagnostics, type WorkerPoolDiagnostics } from '../workers/workerPool'
 import { subscribeMemoryProfiler, type MemoryProfilerSnapshot } from '../utils/memoryProfiler'
 import { getCacheDiagnostics, type CacheDiagnostics } from '../utils/cacheBudgets'
+import { RpcHealthPanel } from './RpcHealthPanel'
 
 function fpsColour(fps: number): string {
   if (fps === 0) return 'text-slate-400'
@@ -34,11 +34,6 @@ function msColour(ms: number): string {
   return 'text-red-400'
 }
 
-interface RenderRow {
-  name: string
-  count: number
-}
-
 const HIDDEN_STORAGE_KEY = 'perf_overlay_hidden'
 
 export const PerformanceOverlay = memo(function PerformanceOverlay() {
@@ -46,7 +41,6 @@ export const PerformanceOverlay = memo(function PerformanceOverlay() {
   // only controls rendering, while each effect self-guards its subscriptions.
   const [visible, setVisible] = useState(() => localStorage.getItem(HIDDEN_STORAGE_KEY) !== '1')
   const [perf, setPerf] = useState<PerformanceSnapshot | null>(null)
-  const [renderRows, setRenderRows] = useState<RenderRow[]>([])
   const [pools, setPools] = useState<WorkerPoolDiagnostics[]>([])
   const [mem, setMem] = useState<MemoryProfilerSnapshot | null>(null)
   const [caches, setCaches] = useState<CacheDiagnostics[]>([])
@@ -65,18 +59,13 @@ export const PerformanceOverlay = memo(function PerformanceOverlay() {
     return subscribePerformance((s) => setPerf(s))
   }, [])
 
-  // Subscribe to render tracker — update top render counts
+  // Subscribe to render tracker to keep metrics flowing; rows are not displayed.
   useEffect(() => {
     if (!import.meta.env.DEV) return
-    const update = (_info: RenderInfo) => {
-      const counts = getRenderCounts()
-      const rows = [...counts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map(([name, count]) => ({ name, count }))
-      setRenderRows(rows)
-    }
-    return subscribeRenderInfo(update)
+    return subscribeRenderInfo(() => {
+      // no-op: kept for future render-count display
+      void getRenderCounts()
+    })
   }, [])
 
   // Worker pool sizes (#506) — polled since pools don't emit change events

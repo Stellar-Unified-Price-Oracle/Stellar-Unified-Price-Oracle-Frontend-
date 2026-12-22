@@ -1,13 +1,9 @@
 import { describe, it, expect } from 'vitest'
+import { NETWORK_PASSPHRASES } from '../lib/networkRegistry'
 import {
   evaluateGovernanceActionPermission,
   resolveUserRole,
-  GOVERNANCE_ROLE_LABELS,
-  GOVERNANCE_ACTION_LABELS,
-  ACTION_REQUIRED_ROLES,
-  CANONICAL_ROLE_REGISTRY,
 } from './governancePermissions'
-import { NETWORK_PASSPHRASES } from '../lib/networkRegistry'
 
 const TESTNET_PASSPHRASE = NETWORK_PASSPHRASES.testnet
 const MAINNET_PASSPHRASE = NETWORK_PASSPHRASES.mainnet

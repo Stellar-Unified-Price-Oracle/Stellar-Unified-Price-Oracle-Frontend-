@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { createBroadcastChannel } from '../utils/broadcastChannel'
-import { loadInboxItems, markInboxItemRead, markAllInboxItemsRead } from '../services/inbox'
+import { markInboxItemRead, markAllInboxItemsRead } from '../services/inbox'
 
 type InboxSyncPayload =
   | { action: 'read'; id: string; readAt: number }

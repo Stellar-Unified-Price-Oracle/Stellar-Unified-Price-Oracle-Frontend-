@@ -423,5 +423,7 @@ export function ErrorCategoryMessage({ category }: { category: ApiErrorCategory 
  * this module; re-exports the effect helper used by some panels.
  */
 export function useOnMountEffect(effect: () => void) {
-  useEffect(effect, [])
+  useEffect(() => {
+    effect()
+  }, [effect])
 }

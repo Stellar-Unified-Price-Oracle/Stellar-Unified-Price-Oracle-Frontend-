@@ -11,7 +11,6 @@
  * trade as a reliable reference.
  */
 import { useSwr } from './useSwr'
-import { config } from '../config'
 
 /** Minimum number of trades in a bucket before we consider liquidity adequate. */
 const MIN_TRADES_FOR_LIQUIDITY = 3
