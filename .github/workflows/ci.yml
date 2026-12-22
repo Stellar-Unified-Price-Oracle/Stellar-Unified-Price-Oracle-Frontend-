@@ -19,6 +19,19 @@ jobs:
 
       - run: npm ci
 
+      # Fail CI when `npm ci` rewrites tracked files (e.g. MSW's postinstall
+      # regenerating public/mockServiceWorker.js from a newer worker template,
+      # or a stale package-lock.json). The committed tree must match what a
+      # fresh install produces so checkouts stay clean (#1125).
+      - name: Verify install leaves the tree clean
+        run: |
+          git diff --exit-code
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::npm ci modified or created files; commit the regenerated output:"
+            git status --porcelain
+            exit 1
+          fi
+
       # Fail CI on any critical or high severity vulnerabilities.
       # Moderate and low findings are reported but do not block the build.
       - name: Audit dependencies (fail on critical/high)
