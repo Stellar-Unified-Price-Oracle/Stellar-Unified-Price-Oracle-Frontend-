@@ -39,6 +39,11 @@
  */
 
 import type { WsPriceUpdate } from '../types'
+import {
+  SESSION_STORAGE_KEYS,
+  readSessionRaw,
+  writeSessionRaw,
+} from '../utils/storage'
 
 // ── Protocol constants ───────────────────────────────────────────────────────
 
@@ -126,13 +131,9 @@ export class WsLeaderElection {
   constructor(callbacks: WsLeaderElectionCallbacks) {
     this.callbacks = callbacks
     this.tabId =
-      (typeof sessionStorage !== 'undefined' &&
-        sessionStorage.getItem('__supo_tab_id__')) ||
-      crypto.randomUUID()
+      readSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId) || crypto.randomUUID()
 
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem('__supo_tab_id__', this.tabId)
-    }
+    writeSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId, this.tabId)
   }
 
   // ── Public API ──────────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react'
+import { STORAGE_KEYS, readRaw, writeRaw } from '../utils/storage'
 
 /**
  * Cold vs warm start instrumentation (#684).
@@ -41,7 +42,6 @@ export const STARTUP_BUDGETS: Record<StartupKind, StartupBudget> = {
   warm: { tti: 2000, fmp: 1000 },
 };
 
-const WARM_MARKER_KEY = 'startup:warm';
 const WARM_MARKER_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 /**
@@ -51,9 +51,9 @@ const WARM_MARKER_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
  */
 export function detectStartupKind(now: number = Date.now()): StartupKind {
   if (typeof window === 'undefined') return 'cold';
+  const raw = readRaw(STORAGE_KEYS.warmSession);
+  if (!raw) return 'cold';
   try {
-    const raw = window.localStorage.getItem(WARM_MARKER_KEY);
-    if (!raw) return 'cold';
     const marker = JSON.parse(raw) as { at?: number };
     if (typeof marker.at !== 'number') return 'cold';
     if (now - marker.at > WARM_MARKER_TTL_MS) return 'cold';
@@ -66,11 +66,7 @@ export function detectStartupKind(now: number = Date.now()): StartupKind {
 /** Mark the cache as warmed for the next visit. */
 export function markCacheWarmed(now: number = Date.now()): void {
   if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(WARM_MARKER_KEY, JSON.stringify({ at: now }));
-  } catch {
-    /* storage unavailable; stay cold */
-  }
+  writeRaw(STORAGE_KEYS.warmSession, JSON.stringify({ at: now }));
 }
 
 /**
@@ -140,11 +136,10 @@ export function useStartupMetrics(): StartupMetrics {
     // Field cold:warm ratio, persisted across visits.
     let coldWarmRatio: number | null = null;
     try {
-      const counts = JSON.parse(
-        window.localStorage.getItem('startup:counts') ?? '{}',
-      ) as { cold?: number; warm?: number };
+      const raw = readRaw(STORAGE_KEYS.startupCounts);
+      const counts = JSON.parse(raw ?? '{}') as { cold?: number; warm?: number };
       counts[kind] = (counts[kind] ?? 0) + 1;
-      window.localStorage.setItem('startup:counts', JSON.stringify(counts));
+      writeRaw(STORAGE_KEYS.startupCounts, JSON.stringify(counts));
       const cold = counts.cold ?? 0;
       const warm = counts.warm ?? 0;
       coldWarmRatio = warm > 0 ? cold / warm : null;

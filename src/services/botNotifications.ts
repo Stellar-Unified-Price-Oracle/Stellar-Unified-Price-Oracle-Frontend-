@@ -15,13 +15,17 @@
  */
 import type { BotDispatchResult, BotNotificationPayload, BotSecrets, DiscordChannelConfig, TelegramChannelConfig } from '../types'
 import { EMPTY_BOT_SECRETS } from '../types'
-
-const SESSION_KEY = 'stellar-oracle-bot-secrets'
+import {
+  SESSION_STORAGE_KEYS,
+  readSessionRaw,
+  writeSessionRaw,
+  removeSession,
+} from '../utils/storage'
 
 /** Loads bot credentials from `sessionStorage`. Never touches `localStorage`. */
 export function loadBotSecrets(): BotSecrets {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
+    const raw = readSessionRaw(SESSION_STORAGE_KEYS.botSecrets)
     if (!raw) return { ...EMPTY_BOT_SECRETS }
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return { ...EMPTY_BOT_SECRETS }
@@ -37,20 +41,12 @@ export function loadBotSecrets(): BotSecrets {
 
 /** Persists bot credentials to `sessionStorage` (cleared when the tab closes). */
 export function saveBotSecrets(secrets: BotSecrets): void {
-  try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(secrets))
-  } catch {
-    /* storage unavailable (private mode, quota) — secrets simply won't persist across reload */
-  }
+  writeSessionRaw(SESSION_STORAGE_KEYS.botSecrets, JSON.stringify(secrets))
 }
 
 /** Clears bot credentials from `sessionStorage` (e.g. when the user disables both channels). */
 export function clearBotSecrets(): void {
-  try {
-    sessionStorage.removeItem(SESSION_KEY)
-  } catch {
-    /* no-op */
-  }
+  removeSession(SESSION_STORAGE_KEYS.botSecrets)
 }
 
 // ---------------------------------------------------------------------------

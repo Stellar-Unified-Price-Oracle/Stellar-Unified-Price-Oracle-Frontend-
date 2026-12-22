@@ -1,28 +1,20 @@
 import { memo, useState, useRef, useEffect, useCallback, useMemo, useId } from 'react'
 import { sanitizeSearchInput } from '../utils/sanitize'
 import { useSearchRateLimit } from '../hooks/useSearchRateLimit'
+import { STORAGE_KEYS, readJson, writeJson } from '../utils/storage'
 
 const MAX_RECENT = 5
-const RECENT_KEY = 'pairSearchRecent'
 /** How far PageUp / PageDown move the highlighted option. */
 const PAGE_STEP = 5
 
 function loadRecent(): string[] {
-  try {
-    const raw = localStorage.getItem(RECENT_KEY)
-    return raw ? (JSON.parse(raw) as string[]) : []
-  } catch {
-    return []
-  }
+  const parsed = readJson<unknown>(STORAGE_KEYS.pairSearchRecent, [])
+  return Array.isArray(parsed) ? (parsed as string[]) : []
 }
 
 function saveRecent(pair: string, current: string[]): string[] {
   const next = [pair, ...current.filter((p) => p !== pair)].slice(0, MAX_RECENT)
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next))
-  } catch {
-    /* storage unavailable */
-  }
+  writeJson(STORAGE_KEYS.pairSearchRecent, next)
   return next
 }
 

@@ -5,6 +5,7 @@
  * differently, so we measure and budget them separately. Warmed data is always
  * validated for staleness before it is shown as fresh (#516 staleness discipline).
  */
+import { STORAGE_KEYS, readRaw, writeRaw } from './storage'
 
 export type StartupKind = 'cold' | 'warm';
 
@@ -30,27 +31,17 @@ export const STARTUP_BUDGETS: Record<StartupKind, { tti: number; fmp: number }> 
 /** Maximum age (ms) before warmed data is considered stale and must be refetched. */
 export const WARM_CACHE_MAX_AGE_MS = 5 * 60 * 1000;
 
-const WARM_MARKER_KEY = 'app:has-warmed-cache';
-
 /**
  * Determine whether this is a cold or warm start. A warm start is a returning
  * user whose cache was previously hydrated; a cold start has an empty cache.
  */
 export function detectStartupKind(): StartupKind {
-  try {
-    return localStorage.getItem(WARM_MARKER_KEY) === '1' ? 'warm' : 'cold';
-  } catch {
-    return 'cold';
-  }
+  return readRaw(STORAGE_KEYS.hasWarmedCache) === '1' ? 'warm' : 'cold';
 }
 
 /** Mark that the cache has been warmed so subsequent starts are warm. */
 export function markCacheWarmed(): void {
-  try {
-    localStorage.setItem(WARM_MARKER_KEY, '1');
-  } catch {
-    // Storage unavailable (private mode, quota); stay cold rather than throw.
-  }
+  writeRaw(STORAGE_KEYS.hasWarmedCache, '1');
 }
 
 /**

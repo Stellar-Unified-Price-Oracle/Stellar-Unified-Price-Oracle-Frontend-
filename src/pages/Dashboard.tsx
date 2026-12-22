@@ -47,6 +47,9 @@ import { readComparisonGuide, saveComparisonGuide, type ComparisonGuideProgress 
 import { WorkspaceShareDialog } from '../components/WorkspaceShareDialog'
 import { ConfidenceRegimePanel } from '../components/ConfidenceRegimePanel'
 import { getObservedSourceRange } from '../utils/uncertaintyBand'
+import { createSelector } from '../selectors/createSelector'
+import { selectSortedPricesByKey, type PriceSortKey, type SortDir } from '../selectors/priceSelectors'
+import type { FilterState } from '../components/FilterPanel'
 
 const SKELETON_COUNT = 8
 
@@ -58,6 +61,29 @@ function mergePrices(restPrices: PriceData[], livePrices: Map<string, LivePriceE
     }
     return p
   })
+}
+
+/**
+ * Maps a `FilterState.sort` value (the URL-encoded form: `'price-high'`,
+ * `'price-low'`, `'confidence'`, `'recent'`, `'pair'`) to the (key, dir) pair
+ * `selectSortedPricesByKey` expects. The legacy URL encoding is preserved
+ * because users bookmark dashboard URLs.
+ */
+function sortToKeyDir(sort: FilterState['sort'], sortDir: SortDir): { key: PriceSortKey; dir: SortDir } {
+  switch (sort) {
+    case 'price-high':
+      return { key: 'price', dir: 'desc' }
+    case 'price-low':
+      return { key: 'price', dir: 'asc' }
+    case 'confidence':
+      return { key: 'confidence', dir: sortDir }
+    case 'recent':
+      return { key: 'timestamp', dir: sortDir === 'desc' ? 'desc' : 'asc' }
+    case 'pair':
+      return { key: 'assetPair', dir: sortDir }
+    default:
+      return { key: 'assetPair', dir: 'asc' }
+  }
 }
 
 export function Dashboard() {
@@ -193,65 +219,76 @@ export function Dashboard() {
   const incomingWorkspace = searchParams.get(WORKSPACE_PARAM)
   const [shareOpen, setShareOpen] = useState(() => incomingWorkspace !== null)
 
+  // --- Filtering + sorting through selectors (#1134) -----------------------
+  //
+  // The previous implementation rebuilt the whole chain (search → sources →
+  // confidence → price → recency → sort) inside a single `useMemo` keyed on 12
+  // dependencies. That defeated `memo()` on cards and forced every downstream
+  // consumer to re-render whenever a filter token changed identity.
+  //
+  // Now: a `createSelector` for the predicate stage keyed on the filter values
+  // that actually matter (so changing `sortDir` doesn't re-filter, and adding
+  // a pair doesn't re-sort if the sort key/dir haven't changed), followed by
+  // `selectSortedPricesByKey` for the sort. Both return the same array identity
+  // for the same inputs, which is what the acceptance criterion asks for.
+  const filteredSelector = useMemo(
+    () =>
+      createSelector<PriceData[], PriceData[]>(
+        [(items) => items],
+        (items) => {
+          const arr = items as PriceData[]
+          let result = arr
+
+          if (search) {
+            const needle = search.toLowerCase()
+            result = result.filter((p) => p.assetPair.toLowerCase().includes(needle))
+          }
+
+          if (sources.length > 0) {
+            result = result.filter((p) => p.sources.some((s) => sources.includes(s)))
+          } else if (legacySource !== 'all') {
+            result = result.filter((p) => p.sources.some((s) => s.toLowerCase() === legacySource.toLowerCase()))
+          }
+
+          if (minConf > 0 || maxConf < 100) {
+            if (minConf > 0) result = result.filter((p) => p.confidence * 100 >= minConf)
+            if (maxConf < 100) result = result.filter((p) => p.confidence * 100 <= maxConf)
+          } else if (legacyConfidence === 'high') {
+            result = result.filter((p) => p.confidence > 0.8)
+          } else if (legacyConfidence === 'medium') {
+            result = result.filter((p) => p.confidence > 0.5)
+          }
+
+          if (minPrice) result = result.filter((p) => p.price >= Number(minPrice))
+          if (maxPrice) result = result.filter((p) => p.price <= Number(maxPrice))
+          if (updatedWithin !== 'all') {
+            const ms =
+              updatedWithin === '1h'
+                ? 3_600_000
+                : updatedWithin === '6h'
+                  ? 21_600_000
+                  : updatedWithin === '24h'
+                    ? 86_400_000
+                    : 604_800_000
+            const cutoff = Date.now() - ms
+            result = result.filter((p) => p.timestamp >= cutoff)
+          }
+
+          return result
+        },
+      ),
+    [search, sources, legacySource, minConf, maxConf, legacyConfidence, minPrice, maxPrice, updatedWithin],
+  )
+
+  // Sort on top of the filtered chain via the shared memoized selector.
+  // `selectSortedPricesByKey` gives a stable identity for the same
+  // (filtered, key, dir) triple — so re-renders with unchanged inputs return
+  // the exact same array reference (the #1134 acceptance criterion).
   const filtered = useMemo(() => {
-    let result = merged
-    if (search) result = result.filter((p) => p.assetPair.toLowerCase().includes(search.toLowerCase()))
-
-    if (sources.length > 0) {
-      result = result.filter((p) => p.sources.some((s) => sources.includes(s)))
-    } else if (legacySource !== 'all') {
-      result = result.filter((p) => p.sources.some((s) => s.toLowerCase() === legacySource.toLowerCase()))
-    }
-
-    if (minConf > 0 || maxConf < 100) {
-      if (minConf > 0) result = result.filter((p) => p.confidence * 100 >= minConf)
-      if (maxConf < 100) result = result.filter((p) => p.confidence * 100 <= maxConf)
-    } else if (legacyConfidence === 'high') {
-      result = result.filter((p) => p.confidence > 0.8)
-    } else if (legacyConfidence === 'medium') {
-      result = result.filter((p) => p.confidence > 0.5)
-    }
-
-    if (minPrice) result = result.filter((p) => p.price >= Number(minPrice))
-    if (maxPrice) result = result.filter((p) => p.price <= Number(maxPrice))
-    if (updatedWithin !== 'all') {
-      const ms =
-        updatedWithin === '1h'
-          ? 3_600_000
-          : updatedWithin === '6h'
-            ? 21_600_000
-            : updatedWithin === '24h'
-              ? 86_400_000
-              : 604_800_000
-      const cutoff = Date.now() - ms
-      result = result.filter((p) => p.timestamp >= cutoff)
-    }
-    const desc = sortDir === 'desc'
-    if (sort === 'price-high') result = [...result].sort((a, b) => b.price - a.price)
-    else if (sort === 'price-low') result = [...result].sort((a, b) => a.price - b.price)
-    else if (sort === 'confidence')
-      result = [...result].sort((a, b) => (desc ? b.confidence - a.confidence : a.confidence - b.confidence))
-    else if (sort === 'recent')
-      result = [...result].sort((a, b) => (desc ? b.timestamp - a.timestamp : a.timestamp - b.timestamp))
-    else if (sort === 'pair')
-      result = [...result].sort((a, b) =>
-        desc ? b.assetPair.localeCompare(a.assetPair) : a.assetPair.localeCompare(b.assetPair),
-      )
-    return result
-  }, [
-    merged,
-    search,
-    sources,
-    minConf,
-    maxConf,
-    minPrice,
-    maxPrice,
-    updatedWithin,
-    sort,
-    sortDir,
-    legacyConfidence,
-    legacySource,
-  ])
+    const filteredByPredicates = filteredSelector(merged)
+    const { key, dir } = sortToKeyDir(sort, sortDir)
+    return selectSortedPricesByKey(filteredByPredicates, key, dir)
+  }, [filteredSelector, merged, sort, sortDir])
 
   const handleMarketSummaryExport = useCallback(() => {
     const exportPromise = exportMarketSummary(filtered, preferences.staleThresholdMinutes)
@@ -335,14 +372,9 @@ export function Dashboard() {
         percentageDirection: data.percentageMode ? data.percentageDirection : null,
         percentageRelativeTo: data.percentageMode ? data.percentageRelativeTo : null,
         cooldownMinutes: data.cooldownMinutes ? Number.parseInt(data.cooldownMinutes, 10) : 5,
-        // #485 – compound AND/OR condition group built from the primary
-        // threshold/percentage field(s) plus any extra conditions the user added.
         conditionGroup: buildConditionGroupFromFormData(data),
-        // #487 – multi-tier escalation schedule, when the user enabled one.
         escalationPolicy: data.escalationEnabled ? { enabled: true, steps: data.escalationSteps } : null,
-        // #492 – per-alert channel routing override; empty array means "use global defaults" and is stored as null.
         channels: data.channels.length > 0 ? data.channels : null,
-        // #491 – retest alert mode.
         retestMode: data.retestMode,
         expiresAt: localDateToTimestamp(data.expiryDate, true),
         reviewAt: localDateToTimestamp(data.reviewDate),
@@ -434,7 +466,6 @@ export function Dashboard() {
           onClose={() => setShareOpen(false)}
         />
       )}
-      {/* Pull-to-refresh indicator */}
       {(pullState.pullDistance > 0 || pullState.refreshing) && (
         <div
           className="flex items-center justify-center gap-2 text-xs text-cyan-400 mb-2 transition-all"
@@ -755,7 +786,6 @@ export function Dashboard() {
               : 'Market summary export unavailable because no market data matches the current filters.'}
       </p>
 
-      {/* Offline-first (#470): rendering the last persisted snapshot instead of a blank dashboard. */}
       {isOfflineSnapshot && offlineSnapshotSavedAt != null && (
         <OfflineSnapshotBanner
           savedAt={offlineSnapshotSavedAt}
@@ -885,7 +915,6 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Source Reliability Leaderboard (#465) */}
       <ConfidenceRegimePanel histories={attributionHistory} />
 
       <div className="mt-8">

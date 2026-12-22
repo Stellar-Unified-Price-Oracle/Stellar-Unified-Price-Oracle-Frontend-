@@ -4,12 +4,12 @@ import { createPkceParams } from './pkce'
 import { OAUTH_PROVIDERS, buildAuthorizeUrl, redirectUri, type OAuthProviderId } from './oauthProviders'
 import { fetchSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
 import { isSessionExpiry } from './sessionExpiry'
-
-/** Session-storage keys for the in-flight PKCE attempt. Single-use, non-credential nonces only. */
-const PKCE_VERIFIER_KEY = 'stellar-oracle:auth-pkce-verifier'
-const PKCE_STATE_KEY = 'stellar-oracle:auth-pkce-state'
-const PKCE_PROVIDER_KEY = 'stellar-oracle:auth-pkce-provider'
-const RETURN_TO_KEY = 'stellar-oracle:auth-return-to'
+import {
+  SESSION_STORAGE_KEYS,
+  readSessionRaw,
+  writeSessionRaw,
+  removeSession,
+} from '../utils/storage'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
@@ -131,10 +131,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null)
     const provider = OAUTH_PROVIDERS[providerId]
     const { verifier, challenge, state } = await createPkceParams()
-    sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier)
-    sessionStorage.setItem(PKCE_STATE_KEY, state)
-    sessionStorage.setItem(PKCE_PROVIDER_KEY, providerId)
-    sessionStorage.setItem(RETURN_TO_KEY, returnTo)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authPkceVerifier, verifier)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authPkceState, state)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authPkceProvider, providerId)
+    writeSessionRaw(SESSION_STORAGE_KEYS.authReturnTo, returnTo)
     window.location.assign(buildAuthorizeUrl(provider, { state, codeChallenge: challenge }))
   }, [])
 
@@ -144,16 +144,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const returnedState = params.get('state')
     const oauthError = params.get('error')
 
-    const expectedState = sessionStorage.getItem(PKCE_STATE_KEY)
-    const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY)
-    const providerId = sessionStorage.getItem(PKCE_PROVIDER_KEY) as OAuthProviderId | null
-    const returnTo = sessionStorage.getItem(RETURN_TO_KEY) ?? '/'
+    const expectedState = readSessionRaw(SESSION_STORAGE_KEYS.authPkceState)
+    const verifier = readSessionRaw(SESSION_STORAGE_KEYS.authPkceVerifier)
+    const providerId = readSessionRaw(SESSION_STORAGE_KEYS.authPkceProvider) as OAuthProviderId | null
+    const returnTo = readSessionRaw(SESSION_STORAGE_KEYS.authReturnTo) ?? '/'
 
     // Single-use: clear the PKCE nonces as soon as we've read them, regardless of outcome.
-    sessionStorage.removeItem(PKCE_VERIFIER_KEY)
-    sessionStorage.removeItem(PKCE_STATE_KEY)
-    sessionStorage.removeItem(PKCE_PROVIDER_KEY)
-    sessionStorage.removeItem(RETURN_TO_KEY)
+    removeSession(SESSION_STORAGE_KEYS.authPkceVerifier)
+    removeSession(SESSION_STORAGE_KEYS.authPkceState)
+    removeSession(SESSION_STORAGE_KEYS.authPkceProvider)
+    removeSession(SESSION_STORAGE_KEYS.authReturnTo)
 
     if (oauthError) throw new Error(`Provider denied sign-in: ${oauthError}`)
     if (!code || !returnedState || !verifier || !providerId) throw new Error('Sign-in response is incomplete.')

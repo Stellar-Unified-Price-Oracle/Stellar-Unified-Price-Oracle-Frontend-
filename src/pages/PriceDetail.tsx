@@ -32,6 +32,7 @@ import { CircuitBreakerStatus } from '../components/CircuitBreakerStatus'
 import { PinPairButton } from '../components/PinPairButton'
 import { PinnedSnapshotCard } from '../components/PinnedSnapshotCard'
 import { usePinnedPairs } from '../hooks/usePinnedPairs'
+import { STORAGE_KEYS, readRaw, writeRaw, remove } from '../utils/storage'
 import type { CsvRow } from '../components/CsvImportZone'
 import type { ExportRow } from '../components/MultiPairOverlayChart'
 
@@ -93,26 +94,15 @@ export function PriceDetail() {
   const [importedData, setImportedData] = useState<CsvRow[] | null>(null)
   const [activeTab, setActiveTab] = useState<DetailTab>('overview')
 
-  // Benchmark state — persisted to localStorage
-  const [benchmarkPair, setBenchmarkPair] = useState<string | null>(() => {
-    try {
-      return window.localStorage.getItem('supo:benchmarkPair') ?? null
-    } catch {
-      return null
-    }
-  })
+  // Benchmark state — persisted through utils/storage.ts (registered key).
+  const [benchmarkPair, setBenchmarkPair] = useState<string | null>(() => readRaw(STORAGE_KEYS.benchmarkPair))
   const [normalizedMode, setNormalizedMode] = useState(false)
 
-  // Persist benchmarkPair to localStorage whenever it changes
   useEffect(() => {
-    try {
-      if (benchmarkPair === null) {
-        window.localStorage.removeItem('supo:benchmarkPair')
-      } else {
-        window.localStorage.setItem('supo:benchmarkPair', benchmarkPair)
-      }
-    } catch {
-      // localStorage unavailable — continue silently
+    if (benchmarkPair === null) {
+      remove(STORAGE_KEYS.benchmarkPair)
+    } else {
+      writeRaw(STORAGE_KEYS.benchmarkPair, benchmarkPair)
     }
   }, [benchmarkPair])
 

@@ -15,8 +15,9 @@
  * malformed.
  */
 import type { Alert } from '../types'
+import { STORAGE_KEYS, readRaw, writeRaw } from '../utils/storage'
 
-export const RULE_HISTORY_STORAGE_KEY = 'spo.alertRuleHistory.v1'
+export const RULE_HISTORY_STORAGE_KEY = STORAGE_KEYS.alertRuleHistory
 export const MAX_VERSIONS_PER_RULE = 50
 
 /** Runtime/bookkeeping keys that are not part of a rule's definition. */
@@ -88,7 +89,7 @@ function isValidVersion(v: unknown): v is RuleVersion {
 
 export function loadRuleHistory(): RuleHistoryMap {
   try {
-    const raw = localStorage.getItem(RULE_HISTORY_STORAGE_KEY)
+    const raw = readRaw(STORAGE_KEYS.alertRuleHistory)
     const parsed: unknown = raw ? JSON.parse(raw) : {}
     if (!parsed || typeof parsed !== 'object') return {}
     const out: RuleHistoryMap = {}
@@ -102,11 +103,7 @@ export function loadRuleHistory(): RuleHistoryMap {
 }
 
 function save(map: RuleHistoryMap): void {
-  try {
-    localStorage.setItem(RULE_HISTORY_STORAGE_KEY, JSON.stringify(map))
-  } catch {
-    /* quota/private mode: history is best-effort */
-  }
+  writeRaw(STORAGE_KEYS.alertRuleHistory, JSON.stringify(map))
 }
 
 export function getRuleVersions(alertId: string): RuleVersion[] {
