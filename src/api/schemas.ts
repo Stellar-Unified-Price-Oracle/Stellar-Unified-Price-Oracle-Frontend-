@@ -415,6 +415,7 @@ export type AlertHistoryEntryFromSchema = z.infer<typeof AlertHistoryEntrySchema
 export type WsMessageFromSchema = z.infer<typeof WsMessageSchema>
 export type PriceProofFromSchema = z.infer<typeof PriceProofSchema>
 export type GovernanceProposalFromSchema = z.infer<typeof GovernanceProposalSchema>
+export type DeveloperUsageResponseFromSchema = z.infer<typeof DeveloperUsageResponseSchema>
 
 // ── #698 Parameter registry schemas ─────────────────────────────────────────
 

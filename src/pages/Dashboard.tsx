@@ -47,6 +47,10 @@ import { readComparisonGuide, saveComparisonGuide, type ComparisonGuideProgress 
 import { WorkspaceShareDialog } from '../components/WorkspaceShareDialog'
 import { ConfidenceRegimePanel } from '../components/ConfidenceRegimePanel'
 import { getObservedSourceRange } from '../utils/uncertaintyBand'
+import { createSelector } from '../selectors/createSelector'
+import { selectSortedPricesByKey, type PriceSortKey, type SortDir } from '../selectors/priceSelectors'
+import type { FilterState } from '../components/FilterPanel'
+import PriceChangeHeatmap, { type HeatmapPair } from '../components/PriceChangeHeatmap'
 
 const SKELETON_COUNT = 8
 
@@ -58,6 +62,29 @@ function mergePrices(restPrices: PriceData[], livePrices: Map<string, LivePriceE
     }
     return p
   })
+}
+
+/**
+ * Maps a `FilterState.sort` value (the URL-encoded form: `'price-high'`,
+ * `'price-low'`, `'confidence'`, `'recent'`, `'pair'`) to the (key, dir) pair
+ * `selectSortedPricesByKey` expects. The legacy URL encoding is preserved
+ * because users bookmark dashboard URLs.
+ */
+function sortToKeyDir(sort: FilterState['sort'], sortDir: SortDir): { key: PriceSortKey; dir: SortDir } {
+  switch (sort) {
+    case 'price-high':
+      return { key: 'price', dir: 'desc' }
+    case 'price-low':
+      return { key: 'price', dir: 'asc' }
+    case 'confidence':
+      return { key: 'confidence', dir: sortDir }
+    case 'recent':
+      return { key: 'timestamp', dir: sortDir === 'desc' ? 'desc' : 'asc' }
+    case 'pair':
+      return { key: 'assetPair', dir: sortDir }
+    default:
+      return { key: 'assetPair', dir: 'asc' }
+  }
 }
 
 export function Dashboard() {
@@ -105,7 +132,7 @@ export function Dashboard() {
   const [columnModalOpen, setColumnModalOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [modalPair, setModalPair] = useState('')
-  const [dashboardView, setDashboardView] = useState<'card' | 'table'>('card')
+  const [dashboardView, setDashboardView] = useState<'card' | 'table' | 'heatmap'>('card')
   const [columnsDialogOpen, setColumnsDialogOpen] = useState(false)
   const hiddenTableColumns = useMemo(
     () => sanitizeHiddenTableColumns(preferences.hiddenTableColumns),
@@ -193,65 +220,82 @@ export function Dashboard() {
   const incomingWorkspace = searchParams.get(WORKSPACE_PARAM)
   const [shareOpen, setShareOpen] = useState(() => incomingWorkspace !== null)
 
+  // --- Filtering + sorting through selectors (#1134) -----------------------
+  const filteredSelector = useMemo(
+    () =>
+      createSelector<PriceData[], PriceData[]>(
+        [(items) => items],
+        (items) => {
+          const arr = items as PriceData[]
+          let result = arr
+
+          if (search) {
+            const needle = search.toLowerCase()
+            result = result.filter((p) => p.assetPair.toLowerCase().includes(needle))
+          }
+
+          if (sources.length > 0) {
+            result = result.filter((p) => p.sources.some((s) => sources.includes(s)))
+          } else if (legacySource !== 'all') {
+            result = result.filter((p) => p.sources.some((s) => s.toLowerCase() === legacySource.toLowerCase()))
+          }
+
+          if (minConf > 0 || maxConf < 100) {
+            if (minConf > 0) result = result.filter((p) => p.confidence * 100 >= minConf)
+            if (maxConf < 100) result = result.filter((p) => p.confidence * 100 <= maxConf)
+          } else if (legacyConfidence === 'high') {
+            result = result.filter((p) => p.confidence > 0.8)
+          } else if (legacyConfidence === 'medium') {
+            result = result.filter((p) => p.confidence > 0.5)
+          }
+
+          if (minPrice) result = result.filter((p) => p.price >= Number(minPrice))
+          if (maxPrice) result = result.filter((p) => p.price <= Number(maxPrice))
+          if (updatedWithin !== 'all') {
+            const ms =
+              updatedWithin === '1h'
+                ? 3_600_000
+                : updatedWithin === '6h'
+                  ? 21_600_000
+                  : updatedWithin === '24h'
+                    ? 86_400_000
+                    : 604_800_000
+            const cutoff = Date.now() - ms
+            result = result.filter((p) => p.timestamp >= cutoff)
+          }
+
+          return result
+        },
+      ),
+    [search, sources, legacySource, minConf, maxConf, legacyConfidence, minPrice, maxPrice, updatedWithin],
+  )
+
   const filtered = useMemo(() => {
-    let result = merged
-    if (search) result = result.filter((p) => p.assetPair.toLowerCase().includes(search.toLowerCase()))
+    const filteredByPredicates = filteredSelector(merged)
+    const { key, dir } = sortToKeyDir(sort, sortDir)
+    return selectSortedPricesByKey(filteredByPredicates, key, dir)
+  }, [filteredSelector, merged, sort, sortDir])
 
-    if (sources.length > 0) {
-      result = result.filter((p) => p.sources.some((s) => sources.includes(s)))
-    } else if (legacySource !== 'all') {
-      result = result.filter((p) => p.sources.some((s) => s.toLowerCase() === legacySource.toLowerCase()))
-    }
-
-    if (minConf > 0 || maxConf < 100) {
-      if (minConf > 0) result = result.filter((p) => p.confidence * 100 >= minConf)
-      if (maxConf < 100) result = result.filter((p) => p.confidence * 100 <= maxConf)
-    } else if (legacyConfidence === 'high') {
-      result = result.filter((p) => p.confidence > 0.8)
-    } else if (legacyConfidence === 'medium') {
-      result = result.filter((p) => p.confidence > 0.5)
-    }
-
-    if (minPrice) result = result.filter((p) => p.price >= Number(minPrice))
-    if (maxPrice) result = result.filter((p) => p.price <= Number(maxPrice))
-    if (updatedWithin !== 'all') {
-      const ms =
-        updatedWithin === '1h'
-          ? 3_600_000
-          : updatedWithin === '6h'
-            ? 21_600_000
-            : updatedWithin === '24h'
-              ? 86_400_000
-              : 604_800_000
-      const cutoff = Date.now() - ms
-      result = result.filter((p) => p.timestamp >= cutoff)
-    }
-    const desc = sortDir === 'desc'
-    if (sort === 'price-high') result = [...result].sort((a, b) => b.price - a.price)
-    else if (sort === 'price-low') result = [...result].sort((a, b) => a.price - b.price)
-    else if (sort === 'confidence')
-      result = [...result].sort((a, b) => (desc ? b.confidence - a.confidence : a.confidence - b.confidence))
-    else if (sort === 'recent')
-      result = [...result].sort((a, b) => (desc ? b.timestamp - a.timestamp : a.timestamp - b.timestamp))
-    else if (sort === 'pair')
-      result = [...result].sort((a, b) =>
-        desc ? b.assetPair.localeCompare(a.assetPair) : a.assetPair.localeCompare(b.assetPair),
-      )
-    return result
-  }, [
-    merged,
-    search,
-    sources,
-    minConf,
-    maxConf,
-    minPrice,
-    maxPrice,
-    updatedWithin,
-    sort,
-    sortDir,
-    legacyConfidence,
-    legacySource,
-  ])
+  // --- Heatmap data (#1148) -------------------------------------------------
+  // Derived from attributionHistory: the first-vs-last recorded price for each
+  // pair gives a session-scoped % change. A true 24 h window would need a
+  // per-pair history fetch — noted in the PR as a follow-up. Pairs with fewer
+  // than two recorded moves show 0% (neutral colour) rather than a fake delta.
+  const heatmapPairs = useMemo<HeatmapPair[]>(() => {
+    return merged.map((price) => {
+      const history = attributionHistory.get(price.assetPair) ?? []
+      if (history.length < 2) {
+        return { symbol: price.assetPair, changePercent: 0 }
+      }
+      const first = history[0] as { price?: number }
+      const last = history[history.length - 1] as { price?: number }
+      if (typeof first.price !== 'number' || typeof last.price !== 'number' || first.price === 0) {
+        return { symbol: price.assetPair, changePercent: 0 }
+      }
+      const changePercent = ((last.price - first.price) / first.price) * 100
+      return { symbol: price.assetPair, changePercent }
+    })
+  }, [merged, attributionHistory])
 
   const handleMarketSummaryExport = useCallback(() => {
     const exportPromise = exportMarketSummary(filtered, preferences.staleThresholdMinutes)
@@ -306,6 +350,14 @@ export function Dashboard() {
     [selectMode, navigate],
   )
 
+  const handleHeatmapSelect = useCallback(
+    (pair: HeatmapPair) => {
+      setComparisonGuide((p) => (p.viewedPair ? p : { ...p, viewedPair: true }))
+      navigate(`/prices/${encodeURIComponent(pair.symbol)}`)
+    },
+    [navigate],
+  )
+
   const handleAlertClick = useCallback((e: React.MouseEvent, pair: string) => {
     e.stopPropagation()
     setModalPair(pair)
@@ -335,14 +387,9 @@ export function Dashboard() {
         percentageDirection: data.percentageMode ? data.percentageDirection : null,
         percentageRelativeTo: data.percentageMode ? data.percentageRelativeTo : null,
         cooldownMinutes: data.cooldownMinutes ? Number.parseInt(data.cooldownMinutes, 10) : 5,
-        // #485 – compound AND/OR condition group built from the primary
-        // threshold/percentage field(s) plus any extra conditions the user added.
         conditionGroup: buildConditionGroupFromFormData(data),
-        // #487 – multi-tier escalation schedule, when the user enabled one.
         escalationPolicy: data.escalationEnabled ? { enabled: true, steps: data.escalationSteps } : null,
-        // #492 – per-alert channel routing override; empty array means "use global defaults" and is stored as null.
         channels: data.channels.length > 0 ? data.channels : null,
-        // #491 – retest alert mode.
         retestMode: data.retestMode,
         expiresAt: localDateToTimestamp(data.expiryDate, true),
         reviewAt: localDateToTimestamp(data.reviewDate),
@@ -434,7 +481,6 @@ export function Dashboard() {
           onClose={() => setShareOpen(false)}
         />
       )}
-      {/* Pull-to-refresh indicator */}
       {(pullState.pullDistance > 0 || pullState.refreshing) && (
         <div
           className="flex items-center justify-center gap-2 text-xs text-cyan-400 mb-2 transition-all"
@@ -585,6 +631,25 @@ export function Dashboard() {
                   <rect x="1" y="1" width="14" height="3" rx="0.5" />
                   <rect x="1" y="6" width="14" height="3" rx="0.5" />
                   <rect x="1" y="11" width="14" height="3" rx="0.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => startTransition(() => setDashboardView('heatmap'))}
+                className={`min-h-[44px] min-w-[44px] flex items-center justify-center px-3 py-1.5 text-sm transition-colors ${dashboardView === 'heatmap' ? 'bg-gray-700 text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
+                aria-pressed={dashboardView === 'heatmap'}
+                aria-label="Heatmap view"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <rect x="1" y="1" width="4" height="4" rx="0.5" />
+                  <rect x="6" y="1" width="4" height="4" rx="0.5" />
+                  <rect x="11" y="1" width="4" height="4" rx="0.5" />
+                  <rect x="1" y="6" width="4" height="4" rx="0.5" />
+                  <rect x="6" y="6" width="4" height="4" rx="0.5" />
+                  <rect x="11" y="6" width="4" height="4" rx="0.5" />
+                  <rect x="1" y="11" width="4" height="4" rx="0.5" />
+                  <rect x="6" y="11" width="4" height="4" rx="0.5" />
+                  <rect x="11" y="11" width="4" height="4" rx="0.5" />
                 </svg>
               </button>
             </div>
@@ -755,7 +820,6 @@ export function Dashboard() {
               : 'Market summary export unavailable because no market data matches the current filters.'}
       </p>
 
-      {/* Offline-first (#470): rendering the last persisted snapshot instead of a blank dashboard. */}
       {isOfflineSnapshot && offlineSnapshotSavedAt != null && (
         <OfflineSnapshotBanner
           savedAt={offlineSnapshotSavedAt}
@@ -781,6 +845,16 @@ export function Dashboard() {
             <PriceCardSkeleton key={i} />
           ))}
         </section>
+      ) : dashboardView === 'heatmap' ? (
+        <ErrorBoundary
+          boundaryId="price-heatmap-view"
+          featureLabel="Price Heatmap"
+          recoveryActions={[
+            { label: 'Switch to card view', onAction: () => updatePreference('dashboardView', 'card') },
+          ]}
+        >
+          <PriceChangeHeatmap pairs={heatmapPairs} onSelect={handleHeatmapSelect} />
+        </ErrorBoundary>
       ) : dashboardView === 'table' ? (
         <ErrorBoundary
           boundaryId="price-table-view"
@@ -885,7 +959,6 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Source Reliability Leaderboard (#465) */}
       <ConfidenceRegimePanel histories={attributionHistory} />
 
       <div className="mt-8">

@@ -46,6 +46,7 @@ import { Webhooks } from './pages/Webhooks'
 import { Moderation } from './pages/Moderation'
 import { Transparency } from './pages/Transparency'
 import { Roadmap } from './pages/Roadmap'
+import { DeveloperDashboard } from './pages/DeveloperDashboard'
 import { DeveloperInsights } from './components/DeveloperInsights'
 import {
   LazyApiDocs,
@@ -99,15 +100,11 @@ export function AppContent(): ReactElement {
   // (#501 — focus must not silently drop to <body> between routes.)
   const isFirstRender = useRef(true)
   useEffect(() => {
-    // Never steal focus on the initial paint — that would defeat the
-    // skip-to-content link. Only manage focus on actual navigations.
     if (isFirstRender.current) {
       isFirstRender.current = false
       return
     }
     const main = document.getElementById('main-content')
-    // Only move focus when focus actually fell back to <body> (e.g. the
-    // clicked nav link unmounted) — never yank it from an interactive element.
     if (main && document.activeElement === document.body) {
       main.focus({ preventScroll: true })
     }
