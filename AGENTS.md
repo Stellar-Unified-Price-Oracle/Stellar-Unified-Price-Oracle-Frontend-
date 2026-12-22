@@ -137,6 +137,12 @@ Restore the full file from git checkout or re-clone rather than writing new
 code into the truncated state. A common symptom is a vite.config.ts that
 ends mid-defineConfig or a component whose JSX doesn't close.
 
+CI enforces this: `scripts/check-truncation-markers.mjs` (run in
+`.github/workflows/ci.yml` right after the SRI check) greps every git-tracked
+text file for the markers `truncated ... chars`, `... rest of file`, and
+`// existing code here`, and fails the build when any match is found. Run it
+locally with `node scripts/check-truncation-markers.mjs` before pushing.
+
 Known Issues
 Tests fail on SVGPathElement: jsdom doesn't implement SVGPathElement.
 The workaround in src/test/setup.ts mocks getTotalLength. If tests crash
