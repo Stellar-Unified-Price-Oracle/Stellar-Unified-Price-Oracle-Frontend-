@@ -75,3 +75,6 @@ roll forward again.
 
 <!-- handsoff-issue-1030 -->
 - #1030: [Epic] Stabilize main and kick off the next phase
+
+<!-- handsoff-issue-1092 -->
+- #1092: [Stabilize] PriceProofPanel uses the `PriceProof` type without importing it (still failing after #938 was closed)
