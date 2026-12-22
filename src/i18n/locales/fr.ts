@@ -1,3 +1,5 @@
+import type { DeepRecord, EnglishLocale } from './en'
+
 const fr = {
   nav: {
     home: 'Accueil',
