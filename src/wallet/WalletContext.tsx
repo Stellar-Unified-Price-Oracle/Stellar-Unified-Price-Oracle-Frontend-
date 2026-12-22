@@ -17,6 +17,12 @@ import {
 } from './txReview'
 import { fetchNativeBalance } from './horizon'
 import type { WalletContextValue, WalletErrorCode, WalletState } from './types'
+import {
+  SESSION_STORAGE_KEYS,
+  readSessionRaw,
+  writeSessionRaw,
+  removeSession,
+} from '../utils/storage'
 
 const INITIAL_STATE: WalletState = {
   status: 'disconnected',
@@ -28,9 +34,6 @@ const INITIAL_STATE: WalletState = {
   error: null,
   errorCode: null,
 }
-
-/** Remembers that the user connected before, so a reload can reconnect silently. */
-const WAS_CONNECTED_KEY = 'stellar-oracle:wallet-was-connected'
 
 const WalletContext = createContext<WalletContextValue | null>(null)
 
@@ -67,7 +70,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const { network, networkPassphrase } = await getFreighterNetwork()
       if (!mountedRef.current) return
 
-      localStorage.setItem(WAS_CONNECTED_KEY, 'true')
+      // Session-only: remembers that the user connected in this tab so a reload
+      // can silently reconnect. Cleared when the tab closes — per storage policy
+      // wallet connection state never goes to localStorage.
+      writeSessionRaw(SESSION_STORAGE_KEYS.walletWasConnected, 'true')
       setState({
         status: 'connected',
         address,
@@ -88,7 +94,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [loadBalance])
 
   const disconnect = useCallback(() => {
-    localStorage.removeItem(WAS_CONNECTED_KEY)
+    removeSession(SESSION_STORAGE_KEYS.walletWasConnected)
     setState(INITIAL_STATE)
   }, [])
 
@@ -128,7 +134,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // On mount, silently restore a prior session if this site is still authorized
   // in Freighter — otherwise leave the user in the disconnected empty state.
   useEffect(() => {
-    if (localStorage.getItem(WAS_CONNECTED_KEY) !== 'true') return
+    if (readSessionRaw(SESSION_STORAGE_KEYS.walletWasConnected) !== 'true') return
     let cancelled = false
     void (async () => {
       const allowed = await isFreighterAllowed().catch(() => false)

@@ -17,6 +17,7 @@
  */
 
 import { scrubBreadcrumb } from './breadcrumbScrubber'
+import { devLog } from './logger'
 
 export interface SentryConfig {
   enabled: boolean
@@ -64,7 +65,7 @@ export async function initSentry(): Promise<boolean> {
 
   if (!config.enabled) {
     if (config.debug) {
-      console.log('Sentry disabled: VITE_SENTRY_DSN not configured')
+      devLog('Sentry disabled: VITE_SENTRY_DSN not configured')
     }
     return false
   }
@@ -112,13 +113,13 @@ export async function initSentry(): Promise<boolean> {
     sentryInitialized = true
 
     if (config.debug) {
-      console.log(`Sentry initialized for environment: ${config.environment}`)
+      devLog(`Sentry initialized for environment: ${config.environment}`)
     }
 
     return true
   } catch (error) {
     if (config.debug) {
-      console.debug('Sentry SDK not available or failed to initialize:', error)
+      devLog('[Sentry] SDK not available or failed to initialize:', error)
     }
     return false
   }
@@ -250,7 +251,7 @@ export function captureMessage(
   level: 'fatal' | 'error' | 'warning' | 'info' | 'debug' = 'info',
 ): string {
   if (!getSentryConfig().enabled) {
-    console.log(`Message captured (Sentry disabled): ${message}`)
+    devLog(`Message captured (Sentry disabled): ${message}`)
     return 'message-not-reported'
   }
 
@@ -261,7 +262,7 @@ export function captureMessage(
         eventId = Sentry.captureMessage(message, level)
       })
       .catch(() => {
-        console.log('Failed to capture message with Sentry:', message)
+        devLog('[Sentry] Failed to capture message:', message)
       })
     return eventId
   } catch (err) {

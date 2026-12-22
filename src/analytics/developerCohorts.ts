@@ -4,6 +4,8 @@
  * Pure and first-party. Accounts are identified by an opaque anonymous id
  * (no PII); cohorts are the ISO-ish week (7-day bucket) of first sighting.
  */
+import { STORAGE_KEYS, readRaw, writeRaw } from '../utils/storage'
+
 export const DEVELOPER_FEATURES = ['docs_view', 'key_create', 'webhook_config'] as const
 export type DeveloperFeature = (typeof DEVELOPER_FEATURES)[number]
 
@@ -64,26 +66,33 @@ export function computeCohorts(events: readonly DeveloperEvent[], now: number, m
     })
 }
 
-const KEY = 'spo.developerEvents.v1'
 /** Local-only touchpoint recorder (localStorage); nothing leaves the browser. */
 export function recordDeveloperEvent(feature: DeveloperFeature, now = Date.now()): void {
-  try {
-    let id = localStorage.getItem('spo.anonId')
-    if (!id) {
-      id = Math.random().toString(36).slice(2) + now.toString(36)
-      localStorage.setItem('spo.anonId', id)
-    }
-    const list: DeveloperEvent[] = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    list.push({ anonId: id, timestamp: now, feature })
-    localStorage.setItem(KEY, JSON.stringify(list.slice(-1000)))
-  } catch {
-    /* storage unavailable: skip */
+  let id = readRaw(STORAGE_KEYS.developerAnonId)
+  if (!id) {
+    id = Math.random().toString(36).slice(2) + now.toString(36)
+    writeRaw(STORAGE_KEYS.developerAnonId, id)
   }
+  const raw = readRaw(STORAGE_KEYS.developerEvents)
+  let list: DeveloperEvent[] = []
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as unknown
+      if (Array.isArray(parsed)) list = parsed as DeveloperEvent[]
+    } catch {
+      list = []
+    }
+  }
+  list.push({ anonId: id, timestamp: now, feature })
+  writeRaw(STORAGE_KEYS.developerEvents, JSON.stringify(list.slice(-1000)))
 }
 
 export function loadDeveloperEvents(): DeveloperEvent[] {
+  const raw = readRaw(STORAGE_KEYS.developerEvents)
+  if (!raw) return []
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? (parsed as DeveloperEvent[]) : []
   } catch {
     return []
   }

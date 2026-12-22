@@ -7,6 +7,7 @@
  * Warming must never surface stale data as fresh (#516 staleness discipline),
  * so every warmed entry is validated against a max-age before it is used.
  */
+import { STORAGE_KEYS, readRaw, writeRaw } from './storage'
 
 export type StartKind = 'cold' | 'warm';
 
@@ -44,11 +45,7 @@ const CACHE_PREFIX = 'warm:';
  */
 export function detectStartKind(): StartKind {
   if (typeof window === 'undefined') return 'cold';
-  try {
-    return window.localStorage.getItem('warm:session') ? 'warm' : 'cold';
-  } catch {
-    return 'cold';
-  }
+  return readRaw(STORAGE_KEYS.warmSession) ? 'warm' : 'cold';
 }
 
 /**
@@ -60,11 +57,7 @@ export function recordStartup(metrics: StartupMetrics): { withinBudget: boolean 
   const withinBudget = metrics.tti <= budget.tti && metrics.fmp <= budget.fmp;
 
   if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem('warm:session', '1');
-    } catch {
-      /* storage unavailable; warming is best-effort */
-    }
+    writeRaw(STORAGE_KEYS.warmSession, '1');
   }
 
   return { withinBudget };

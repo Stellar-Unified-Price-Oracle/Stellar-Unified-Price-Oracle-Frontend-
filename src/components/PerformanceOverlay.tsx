@@ -20,6 +20,7 @@ import { RpcHealthPanel } from './RpcHealthPanel'
 import { getWorkerPoolDiagnostics, type WorkerPoolDiagnostics } from '../workers/workerPool'
 import { subscribeMemoryProfiler, type MemoryProfilerSnapshot } from '../utils/memoryProfiler'
 import { getCacheDiagnostics, type CacheDiagnostics } from '../utils/cacheBudgets'
+import { STORAGE_KEYS, readRaw, writeRaw } from '../utils/storage'
 
 function fpsColour(fps: number): string {
   if (fps === 0) return 'text-slate-400'
@@ -39,12 +40,10 @@ interface RenderRow {
   count: number
 }
 
-const HIDDEN_STORAGE_KEY = 'perf_overlay_hidden'
-
 export const PerformanceOverlay = memo(function PerformanceOverlay() {
   // All hooks are called unconditionally (Rules of Hooks); the DEV guard below
   // only controls rendering, while each effect self-guards its subscriptions.
-  const [visible, setVisible] = useState(() => localStorage.getItem(HIDDEN_STORAGE_KEY) !== '1')
+  const [visible, setVisible] = useState(() => readRaw(STORAGE_KEYS.perfOverlayHidden) !== '1')
   const [perf, setPerf] = useState<PerformanceSnapshot | null>(null)
   const [renderRows, setRenderRows] = useState<RenderRow[]>([])
   const [pools, setPools] = useState<WorkerPoolDiagnostics[]>([])
@@ -54,7 +53,7 @@ export const PerformanceOverlay = memo(function PerformanceOverlay() {
   const toggleVisible = useCallback(() => {
     setVisible((v) => {
       const next = !v
-      localStorage.setItem(HIDDEN_STORAGE_KEY, next ? '0' : '1')
+      writeRaw(STORAGE_KEYS.perfOverlayHidden, next ? '0' : '1')
       return next
     })
   }, [])

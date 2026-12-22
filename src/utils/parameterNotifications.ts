@@ -2,13 +2,12 @@
  * @file Parameter watch & subscription notifications helper (#852).
  *
  * Provides persistence and change detection for system parameter watch subscriptions.
- * Enables users to subscribe to critical governance/tuning parameters and receive
- * immediate notifications when their values or timestamps advance.
  */
 import type { ParameterRecord } from '../types'
+import { STORAGE_KEYS, readRaw, writeRaw } from './storage'
 
-export const WATCHED_PARAMS_STORAGE_KEY = 'stellar_watched_parameters'
-export const WATCHED_SNAPSHOTS_STORAGE_KEY = 'stellar_watched_parameter_snapshots'
+export const WATCHED_PARAMS_STORAGE_KEY = STORAGE_KEYS.watchedParameters
+export const WATCHED_SNAPSHOTS_STORAGE_KEY = STORAGE_KEYS.watchedParameterSnapshots
 
 export interface ParameterSnapshot {
   lastChangedAt: number | null
@@ -25,29 +24,22 @@ export interface WatchedParameterChange {
   detectedAt: number
 }
 
-function safeGetItem(key: string): string | null {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return null
-    return window.localStorage.getItem(key)
-  } catch {
-    return null
-  }
+function safeGetItem(key: typeof STORAGE_KEYS.watchedParameters | typeof STORAGE_KEYS.watchedParameterSnapshots): string | null {
+  return readRaw(key)
 }
 
-function safeSetItem(key: string, value: string): void {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return
-    window.localStorage.setItem(key, value)
-  } catch {
-    // Ignore storage quota or access errors
-  }
+function safeSetItem(
+  key: typeof STORAGE_KEYS.watchedParameters | typeof STORAGE_KEYS.watchedParameterSnapshots,
+  value: string,
+): void {
+  writeRaw(key, value)
 }
 
 /**
  * Loads the list of watched parameter keys from persistent storage.
  */
 export function getStoredWatchedKeys(): string[] {
-  const raw = safeGetItem(WATCHED_PARAMS_STORAGE_KEY)
+  const raw = safeGetItem(STORAGE_KEYS.watchedParameters)
   if (!raw) return []
   try {
     const parsed = JSON.parse(raw)
@@ -61,14 +53,14 @@ export function getStoredWatchedKeys(): string[] {
  * Persists the list of watched parameter keys to storage.
  */
 export function setStoredWatchedKeys(keys: string[]): void {
-  safeSetItem(WATCHED_PARAMS_STORAGE_KEY, JSON.stringify(Array.from(new Set(keys))))
+  safeSetItem(STORAGE_KEYS.watchedParameters, JSON.stringify(Array.from(new Set(keys))))
 }
 
 /**
  * Loads cached parameter snapshots from persistent storage.
  */
 export function getStoredSnapshots(): Record<string, ParameterSnapshot> {
-  const raw = safeGetItem(WATCHED_SNAPSHOTS_STORAGE_KEY)
+  const raw = safeGetItem(STORAGE_KEYS.watchedParameterSnapshots)
   if (!raw) return {}
   try {
     const parsed = JSON.parse(raw)
@@ -82,15 +74,11 @@ export function getStoredSnapshots(): Record<string, ParameterSnapshot> {
  * Persists parameter snapshots to storage.
  */
 export function setStoredSnapshots(snapshots: Record<string, ParameterSnapshot>): void {
-  safeSetItem(WATCHED_SNAPSHOTS_STORAGE_KEY, JSON.stringify(snapshots))
+  safeSetItem(STORAGE_KEYS.watchedParameterSnapshots, JSON.stringify(snapshots))
 }
 
 /**
  * Compares current parameter records against stored snapshots for all watched parameters.
- *
- * Returns:
- * - `changes`: List of detected changes for watched parameters.
- * - `updatedSnapshots`: The updated snapshot map reflecting current values.
  */
 export function detectWatchedChanges(
   records: readonly ParameterRecord[],
@@ -135,7 +123,6 @@ export function detectWatchedChanges(
       }
     }
 
-    // Always update the snapshot to latest observed state
     updatedSnapshots[record.key] = currentSnapshot
   }
 

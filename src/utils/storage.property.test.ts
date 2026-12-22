@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import fc from 'fast-check'
 import {
   STORAGE_KEYS,
+  SESSION_STORAGE_KEYS,
   readJson,
   writeJson,
   readRaw,
@@ -9,10 +10,14 @@ import {
   remove,
   getLocalStorageSize,
   getLocalStorageBreakdown,
+  readSessionRaw,
+  writeSessionRaw,
+  removeSession,
 } from './storage'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 afterEach(() => {
@@ -160,8 +165,6 @@ describe('key isolation properties', () => {
         fc.jsonValue(),
         (k1, k2, valueRaw) => {
           fc.pre(k1 !== k2)
-          // Property runs share one jsdom localStorage — clear it every iteration
-          // so a value written to k2 by an earlier iteration cannot fake a leak.
           localStorage.clear()
           const value = JSON.parse(JSON.stringify(valueRaw)) as unknown
           writeJson(k1, value)
@@ -213,6 +216,42 @@ describe('key isolation properties', () => {
 })
 
 // ---------------------------------------------------------------------------
+// Session-storage helpers
+// ---------------------------------------------------------------------------
+
+describe('session-storage helper properties', () => {
+  it('round-trips a string through readSessionRaw / writeSessionRaw', () => {
+    fc.assert(
+      fc.property(fc.string({ minLength: 0, maxLength: 200 }), (s) => {
+        sessionStorage.clear()
+        writeSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId, s)
+        expect(readSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId)).toBe(s)
+      }),
+      { numRuns: 200 },
+    )
+  })
+
+  it('removeSession deletes exactly the target session key', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...Object.values(SESSION_STORAGE_KEYS)),
+        fc.constantFrom(...Object.values(SESSION_STORAGE_KEYS)),
+        (k1, k2) => {
+          fc.pre(k1 !== k2)
+          sessionStorage.clear()
+          writeSessionRaw(k1, 'a')
+          writeSessionRaw(k2, 'b')
+          removeSession(k1)
+          expect(readSessionRaw(k1)).toBeNull()
+          expect(readSessionRaw(k2)).toBe('b')
+        },
+      ),
+      { numRuns: 100 },
+    )
+  })
+})
+
+// ---------------------------------------------------------------------------
 // Size accounting
 // ---------------------------------------------------------------------------
 
@@ -226,7 +265,6 @@ describe('storage size accounting properties', () => {
           localStorage.clear()
           for (const k of keys) writeRaw(k, 'x'.repeat(payloadLen))
           const { bytes } = getLocalStorageSize()
-          // Documented accounting: (key.length + value.length) × 2 per non-empty key.
           const expected = keys.reduce((sum, k) => sum + (k.length + payloadLen) * 2, 0)
           expect(bytes).toBe(expected)
         },
