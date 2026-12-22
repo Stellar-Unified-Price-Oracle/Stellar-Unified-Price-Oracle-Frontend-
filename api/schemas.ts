@@ -22,3 +22,15 @@ export const GovernanceEventSchema = z.object({
 });
 
 export type GovernanceEvent = z.infer<typeof GovernanceEventSchema>;
+
+export const PriceDataSchema = z.object({
+  id: z.string(),
+  operator: z.string(),
+  price: z.number(),
+  currency: z.string(),
+  timestamp: z.string(),
+  qualityFlags: z.array(z.string()).optional(),
+  sourceTickProvenanceUrl: z.string().optional(),
+});
+
+export type PriceData = z.infer<typeof PriceDataSchema>;
