@@ -79,6 +79,7 @@ export async function initSentry(): Promise<boolean> {
     Sentry.init({
       dsn: config.dsn,
       environment: config.environment,
+      release: typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : undefined,
       debug: config.debug,
       tracesSampleRate: config.tracesSampleRate,
       attachStacktrace: config.attachStacktrace,
@@ -86,7 +87,7 @@ export async function initSentry(): Promise<boolean> {
 
       // Last line of defence: strip personal data from every breadcrumb, including
       // ones the SDK records itself (console, fetch, DOM) and not just ours.
-      beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
+      beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb as { [key: string]: unknown; message?: string; data?: Record<string, unknown> }),
 
       // Ignore specific errors that are not actionable
       ignoreErrors: [

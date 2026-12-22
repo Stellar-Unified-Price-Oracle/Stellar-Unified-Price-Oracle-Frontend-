@@ -18,6 +18,7 @@ const ar = {
   footer: {
     text: 'Stellar Unified Price Oracle · بوابة المطورين ولوحة التحليلات',
     securityLink: 'الأمان',
+    version: 'v{{version}} ({{sha}})',
   },
 
   // ── Dashboard page ───────────────────────────────────────────────────────
