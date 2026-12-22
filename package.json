@@ -44,6 +44,7 @@
     "bench:idb": "node scripts/bench-idb.mjs",
     "bench:mobile": "node scripts/benchmark-mobile.mjs",
     "check:api-version": "node scripts/check-api-version.js",
+    "check:unused": "knip",
     "generate:openapi": "npx openapi-typescript ${BACKEND_OPENAPI_URL:-http://localhost:3000/openapi.json} --output src/api/openapi-types.ts",
     "lhci": "npx @lhci/cli@0.14.x autorun --config=.lighthouserc.json"
   },
@@ -117,6 +118,7 @@
     "globals": "^16.0.0",
     "husky": "^9.1.7",
     "jsdom": "^26.0.0",
+    "knip": "^5.46.0",
     "lint-staged": "^15.5.1",
     "msw": "^2.14.6",
     "prettier": "^3.9.0",
