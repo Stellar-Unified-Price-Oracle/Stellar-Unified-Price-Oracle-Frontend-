@@ -136,7 +136,7 @@ function CustomTooltip({ active, payload, label, tzAbbr, allData, palette, norma
           Confidence: <span style={{ color: palette.tooltipForeground }}>{(confidence * 100).toFixed(1)}%</span>
         </p>
       )}
-      {typeof raw.rollingMedian === 'number' && (
+      {showRollingStats && typeof raw.rollingMedian === 'number' && Number.isFinite(raw.rollingMedian) && (
         <div className="mt-1.5 pt-1.5 border-t border-gray-800 text-gray-300">
           <p>
             Rolling median:{' '}
@@ -276,6 +276,8 @@ interface PriceChartProps {
   overlayPairs?: OverlayPair[]
   /** #305 – Optional chart annotations (events / user notes). */
   annotations?: ChartAnnotation[]
+  /** #1153 – Whether rolling statistics (median line + low–high band) render. */
+  rollingStats?: boolean
 }
 
 function ChartContent({
@@ -292,6 +294,7 @@ function ChartContent({
   timezone = 'UTC',
   overlayPairs = [],
   annotations = [],
+  rollingStats = true,
 }: {
   data: PriceHistoryEntry[]
   pair: string
@@ -306,6 +309,7 @@ function ChartContent({
   timezone?: string
   overlayPairs?: OverlayPair[]
   annotations?: ChartAnnotation[]
+  rollingStats?: boolean
 }) {
   const isRtl = useIsRtl()
   // Zoom/pan state
@@ -375,7 +379,8 @@ function ChartContent({
   const tzAbbr = getTimezoneAbbr(timezone)
   const filteredData = filterByRange(data, timeRange)
   const potentialGaps = useMemo(() => findPriceHistoryGaps(filteredData), [filteredData])
-  const rollingStatistics = calculateRollingStatistics(filteredData)
+  const showRollingStats = rollingStats !== false
+  const rollingStatistics = showRollingStats ? calculateRollingStatistics(filteredData) : []
 
   const chartData = filteredData
     .slice()
@@ -386,12 +391,12 @@ function ChartContent({
         ...d,
         time: formatChartTimeWithTz(d.timestamp, timezone),
         idx: i,
-        rollingMedian: statistic.median,
-        rangeLow: statistic.low,
-        rangeHigh: statistic.high,
-        rangeBandBase: statistic.low,
-        rangeBandWidth: statistic.high - statistic.low,
-        sampleCount: statistic.sampleCount,
+        rollingMedian: statistic?.median ?? Number.NaN,
+        rangeLow: statistic?.low ?? Number.NaN,
+        rangeHigh: statistic?.high ?? Number.NaN,
+        rangeBandBase: statistic?.low ?? Number.NaN,
+        rangeBandWidth: statistic ? statistic.high - statistic.low : Number.NaN,
+        sampleCount: statistic?.sampleCount ?? 0,
       }
     })
 
@@ -830,17 +835,21 @@ function ChartContent({
       )}
 
       <div className="flex flex-wrap items-center gap-3 mb-2 text-xs" role="group" aria-label="Rolling statistics">
-        <span className="inline-flex items-center gap-1.5 text-violet-300">
-          <span className="inline-block w-5 border-t-2 border-dashed border-violet-400" aria-hidden="true" />
-          Rolling median (20 observations)
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-gray-400">
-          <span
-            className="inline-block w-5 h-2 rounded bg-violet-400/20 border border-violet-400/40"
-            aria-hidden="true"
-          />
-          Range band (rolling low–high)
-        </span>
+        {showRollingStats && (
+          <>
+            <span className="inline-flex items-center gap-1.5 text-violet-300">
+              <span className="inline-block w-5 border-t-2 border-dashed border-violet-400" aria-hidden="true" />
+              Rolling median (20 observations)
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-gray-400">
+              <span
+                className="inline-block w-5 h-2 rounded bg-violet-400/20 border border-violet-400/40"
+                aria-hidden="true"
+              />
+              Range band (rolling low–high)
+            </span>
+          </>
+        )}
         <span className="text-gray-500">
           Based on {filteredData.length} loaded observations
           {hasMore ? '; older history may be available by scrolling.' : '.'}
@@ -1332,9 +1341,13 @@ function ChartContent({
                   <td className="px-3 py-1.5 font-mono">{d.time}</td>
                   <td className="px-3 py-1.5 text-right font-mono">${formatPriceShort(d.price)}</td>
                   <td className="px-3 py-1.5 text-right">{(d.confidence * 100).toFixed(1)}%</td>
-                  <td className="px-3 py-1.5 text-right font-mono">${formatPriceShort(d.rollingMedian)}</td>
                   <td className="px-3 py-1.5 text-right font-mono">
-                    ${formatPriceShort(d.rangeLow)} – ${formatPriceShort(d.rangeHigh)}
+                    {Number.isFinite(d.rollingMedian) ? `$${formatPriceShort(d.rollingMedian)}` : '—'}
+                  </td>
+                  <td className="px-3 py-1.5 text-right font-mono">
+                    {Number.isFinite(d.rangeLow)
+                      ? `$${formatPriceShort(d.rangeLow)} – $${formatPriceShort(d.rangeHigh)}`
+                      : '—'}
                   </td>
                   <td className="px-3 py-1.5">{sourceTimestampSummary(d)}</td>
                 </tr>
@@ -1394,6 +1407,7 @@ export const PriceChart = memo(function PriceChart({
   timezone = 'UTC',
   overlayPairs = [],
   annotations = [],
+  rollingStats = true,
 }: PriceChartProps) {
   const [theme, setTheme] = useState<ChartTheme>(() => getChartTheme())
   const [fullScreen, setFullScreen] = useState(false)
@@ -1476,6 +1490,7 @@ export const PriceChart = memo(function PriceChart({
         timezone={timezone}
         overlayPairs={overlayPairs}
         annotations={annotations}
+        rollingStats={rollingStats}
       />
     </div>
   )
@@ -1506,6 +1521,7 @@ export const PriceChart = memo(function PriceChart({
               timezone={timezone}
               overlayPairs={overlayPairs}
               annotations={annotations}
+              rollingStats={rollingStats}
             />
           </div>
         </div>,

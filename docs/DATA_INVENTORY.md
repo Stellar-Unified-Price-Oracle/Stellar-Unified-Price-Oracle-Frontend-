@@ -64,6 +64,7 @@ unless stated otherwise.
 | `recent-languages` | Recently-used UI language codes | Low | Until clear | `clearAllData()` |
 | `active-network` | Selected Stellar network (mainnet/testnet/futurenet) | Low | Until clear | `clearAllData()` |
 | `onboarding-tour` | Onboarding tour progress | Low | Until clear | `clearAllData()` |
+| `onboarding-checklist` | Getting-started checklist checkpoints (#1022) | Low | Until clear | `clearAllData()` |
 | `first-comparison-guide` | First-comparison guide checkpoints | Low | Until clear | `clearAllData()` |
 | `moderation-reports` | Community moderation reports + decisions (reporter identity never stored) | Low | Until clear | `clearAllData()` |
 | `transparency-archive` | Dated transparency report snapshots (aggregates only) | Low | Until clear | `clearAllData()` |

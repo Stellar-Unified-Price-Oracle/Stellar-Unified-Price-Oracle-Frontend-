@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSwr } from '../hooks/useSwr'
@@ -32,6 +32,8 @@ import { CircuitBreakerStatus } from '../components/CircuitBreakerStatus'
 import { PinPairButton } from '../components/PinPairButton'
 import { PinnedSnapshotCard } from '../components/PinnedSnapshotCard'
 import { usePinnedPairs } from '../hooks/usePinnedPairs'
+import { useChartUrlState } from '../hooks/useChartUrlState'
+import type { ChartRange } from '../lib/urlState'
 import type { CsvRow } from '../components/CsvImportZone'
 import type { ExportRow } from '../components/MultiPairOverlayChart'
 
@@ -93,33 +95,18 @@ export function PriceDetail() {
   const [importedData, setImportedData] = useState<CsvRow[] | null>(null)
   const [activeTab, setActiveTab] = useState<DetailTab>('overview')
 
-  // Benchmark state — persisted to localStorage
-  const [benchmarkPair, setBenchmarkPair] = useState<string | null>(() => {
-    try {
-      return window.localStorage.getItem('supo:benchmarkPair') ?? null
-    } catch {
-      return null
-    }
-  })
-  const [normalizedMode, setNormalizedMode] = useState(false)
-
-  // Persist benchmarkPair to localStorage whenever it changes
-  useEffect(() => {
-    try {
-      if (benchmarkPair === null) {
-        window.localStorage.removeItem('supo:benchmarkPair')
-      } else {
-        window.localStorage.setItem('supo:benchmarkPair', benchmarkPair)
-      }
-    } catch {
-      // localStorage unavailable — continue silently
-    }
-  }, [benchmarkPair])
-
   const decodedPair = pair ? decodeURIComponent(pair) : ''
 
   // Validate the pair param against the known asset list before fetching
   const isInvalidPair = decodedPair !== '' && !isValidAssetPair(decodedPair)
+
+  // Deep-linkable chart state (#1017/#1153): range, interval, overlays, benchmark,
+  // rolling-stat toggles, and the normalized benchmark view all live in the URL,
+  // with the benchmark pair additionally persisted via utils/storage.ts.
+  const { chartState, setRange, setBenchmark, setNormalized, toggleRollingStat } = useChartUrlState(decodedPair)
+  const benchmarkPair = chartState.benchmark
+  const normalizedMode = chartState.normalized
+  const showRollingStats = chartState.rollingStats.length > 0
 
   // Always call hooks at the top level (Rules of Hooks), but use `enabled`
   // and `null` pair to prevent network requests for invalid input.
@@ -371,7 +358,7 @@ export function PriceDetail() {
                     <select
                       id="benchmark-pair-select"
                       value={benchmarkPair ?? ''}
-                      onChange={(e) => setBenchmarkPair(e.target.value === '' ? null : e.target.value)}
+                      onChange={(e) => setBenchmark(e.target.value === '' ? null : e.target.value)}
                       className="bg-gray-800 border border-gray-700 text-gray-100 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
                       aria-label="Select benchmark pair"
                     >
@@ -390,7 +377,7 @@ export function PriceDetail() {
                       <input
                         type="checkbox"
                         checked={normalizedMode}
-                        onChange={(e) => setNormalizedMode(e.target.checked)}
+                        onChange={(e) => setNormalized(e.target.checked)}
                         className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-cyan-500 focus:ring-cyan-500/50 cursor-pointer"
                         aria-label="Normalized view (% change)"
                       />
@@ -497,6 +484,29 @@ export function PriceDetail() {
                     {t('priceDetail.historyStorageWarning')}
                   </p>
                 )}
+                {/* Rolling-stat toggles (#1153): median and low–high band, both URL-synced. */}
+                <div className="mb-4 flex flex-wrap items-center gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={chartState.rollingStats.includes('median')}
+                      onChange={() => toggleRollingStat('median')}
+                      className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-cyan-500 focus:ring-cyan-500/50 cursor-pointer"
+                      aria-label="Rolling median overlay"
+                    />
+                    <span className="text-sm text-gray-400">Rolling median</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={chartState.rollingStats.includes('band')}
+                      onChange={() => toggleRollingStat('band')}
+                      className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-cyan-500 focus:ring-cyan-500/50 cursor-pointer"
+                      aria-label="Rolling low-high band overlay"
+                    />
+                    <span className="text-sm text-gray-400">Range band (low–high)</span>
+                  </label>
+                </div>
                 {historyError ? (
                   <div className="p-4 bg-red-900/30 border border-red-800 rounded-lg text-sm text-red-400" role="alert">
                     {t('priceDetail.historyError', { message: historyError.message })}
@@ -536,6 +546,9 @@ export function PriceDetail() {
                         hasMore={hasMore}
                         onLoadMore={loadMore}
                         timezone={preferences.chartTimezone}
+                        timeRange={chartState.range}
+                        onTimeRangeChange={(range: ChartRange) => setRange(range)}
+                        rollingStats={showRollingStats}
                       />
                     </VisibleSuspense>
                   </ErrorBoundary>

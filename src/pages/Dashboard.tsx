@@ -44,6 +44,15 @@ import { OnboardingTour, resetTour } from '../components/OnboardingTour'
 import { FirstComparisonGuide } from '../components/FirstComparisonGuide'
 import { SampleDataPreview } from '../components/SampleDataPreview'
 import { readComparisonGuide, saveComparisonGuide, type ComparisonGuideProgress } from '../utils/firstComparisonGuide'
+import {
+  hydrateOnboardingChecklist,
+  markOnboardingStepDone,
+  saveOnboardingChecklist,
+  stepIdToFlag as stepFlag,
+  type OnboardingChecklistState,
+  type OnboardingStepId,
+} from '../utils/onboardingChecklist'
+import { OnboardingChecklist } from '../components/OnboardingChecklist'
 import { WorkspaceShareDialog } from '../components/WorkspaceShareDialog'
 import { ConfidenceRegimePanel } from '../components/ConfidenceRegimePanel'
 import { getObservedSourceRange } from '../utils/uncertaintyBand'
@@ -175,6 +184,23 @@ export function Dashboard() {
     saveComparisonGuide(comparisonGuide)
   }, [comparisonGuide])
 
+  // Getting-started checklist (#1022/#1150): steps tick off from real actions —
+  // pins and stored alerts are derived on mount, the export checkpoint is marked
+  // where the export actually runs.
+  const [onboarding, setOnboarding] = useState<OnboardingChecklistState>(() => hydrateOnboardingChecklist())
+
+  const dismissOnboarding = useCallback(() => {
+    setOnboarding((p) => {
+      const next = { ...p, dismissed: true }
+      saveOnboardingChecklist(next)
+      return next
+    })
+  }, [])
+
+  const completeOnboardingStep = useCallback((step: OnboardingStepId) => {
+    setOnboarding((p) => (p[stepFlag(step)] ? p : markOnboardingStepDone(p, step)))
+  }, [])
+
   useEffect(() => {
     if (selected.size >= 2) {
       setComparisonGuide((p) => (p.comparedPairs ? p : { ...p, comparedPairs: true }))
@@ -303,6 +329,8 @@ export function Dashboard() {
       addToast({ type: 'warning', message: 'Market summary export is rate limited' })
       return
     }
+    // Real-action checkpoint (#1150): a successful export ticks the checklist off.
+    completeOnboardingStep('try-export')
     void exportPromise.then(
       () => addToast({ type: 'success', message: 'Market summary downloaded' }),
       (error: unknown) =>
@@ -312,7 +340,7 @@ export function Dashboard() {
           description: error instanceof Error ? error.message : String(error),
         }),
     )
-  }, [addToast, exportMarketSummary, filtered, preferences.staleThresholdMinutes])
+  }, [addToast, completeOnboardingStep, exportMarketSummary, filtered, preferences.staleThresholdMinutes])
 
   // Shared with the Governance page via `deriveSourceHealths` — the two views
   // must never report different source metrics.
@@ -394,9 +422,11 @@ export function Dashboard() {
         expiresAt: localDateToTimestamp(data.expiryDate, true),
         reviewAt: localDateToTimestamp(data.reviewDate),
       })
+      // Real-action checkpoint (#1150): saving the first alert ticks the checklist off.
+      completeOnboardingStep('create-alert')
       setModalOpen(false)
     },
-    [addAlert, addOptimisticAlert],
+    [addAlert, addOptimisticAlert, completeOnboardingStep],
   )
 
   const toggleSelectMode = useCallback(() => {
@@ -835,6 +865,8 @@ export function Dashboard() {
         progress={comparisonGuide}
         onDismiss={() => setComparisonGuide((p) => ({ ...p, dismissed: true }))}
       />
+
+      <OnboardingChecklist progress={onboarding} onDismiss={dismissOnboarding} />
 
       {pricesLoading && prices.length === 0 ? (
         <section

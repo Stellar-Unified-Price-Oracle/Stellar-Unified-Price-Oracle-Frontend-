@@ -1,11 +1,12 @@
 /**
  * ChartToolbar — toggle buttons for SMA, EMA, and RSI technical indicators.
  *
- * Persists indicator configuration to localStorage under 'supo:chart-indicators'
- * and restores it on mount.
+ * Persists indicator configuration to localStorage under the registered
+ * `chartIndicators` key, and restores it on mount.
  */
 
 import { useEffect } from 'react'
+import { readJson, writeJson, STORAGE_KEYS } from '../utils/storage'
 import type { IndicatorConfig, IndicatorType } from '../workers/types'
 
 interface ChartToolbarProps {
@@ -13,7 +14,7 @@ interface ChartToolbarProps {
   onIndicatorsChange: (indicators: IndicatorConfig[]) => void
 }
 
-const STORAGE_KEY = 'supo:chart-indicators'
+const STORAGE_KEY = STORAGE_KEYS.chartIndicators
 
 const DEFAULTS: Record<IndicatorType, Omit<IndicatorConfig, 'enabled'>> = {
   sma: { type: 'sma', period: 20 },
@@ -36,23 +37,13 @@ const ACTIVE_COLOR: Record<IndicatorType, string> = {
 const INDICATOR_TYPES: IndicatorType[] = ['sma', 'ema', 'rsi']
 
 function loadFromStorage(): IndicatorConfig[] | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return null
-    return parsed as IndicatorConfig[]
-  } catch {
-    return null
-  }
+  const parsed = readJson<IndicatorConfig[]>(STORAGE_KEY, [], (value): value is IndicatorConfig[] => Array.isArray(value))
+  return parsed.length > 0 ? parsed : null
 }
 
 function saveToStorage(indicators: IndicatorConfig[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(indicators))
-  } catch {
-    // Storage unavailable — proceed silently
-  }
+  // Returns false when storage is unavailable; the in-memory state stays usable.
+  writeJson(STORAGE_KEY, indicators)
 }
 
 export function ChartToolbar({ indicators, onIndicatorsChange }: ChartToolbarProps) {

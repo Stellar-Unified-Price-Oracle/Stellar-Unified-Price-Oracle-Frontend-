@@ -6,7 +6,9 @@
  * serious trust signal — is visible at a glance.
  *
  * Also shows the SDEX trade-aggregation mid-price as an independent reference
- * (issue #1009) and the lag of the on-chain value behind real-time (issue #1012).
+ * (issue #1009), the lag of the on-chain value behind real-time (issue #1012),
+ * and the AMM liquidity-pool implied price with pool reserves and its deviation
+ * from the consensus price (issues #1010/#1152).
  *
  * Contract addresses are never hardcoded here: the panel resolves them through
  * `lib/contractRegistry.ts` (via `lib/onChainClient.ts`), the single source of
@@ -15,6 +17,7 @@
  */
 import { useOnChainComparison } from '../hooks/useOnChainComparison'
 import { useSdexPrice } from '../hooks/useSdexPrice'
+import { useAmmPoolPrice } from '../hooks/useAmmPoolPrice'
 import { formatPrice, timeAgo, formatTimestamp } from '../utils/format'
 import { shortenAccount } from '../lib/stellarAssets'
 import type { DivergenceStatus } from '../types/onchain'
@@ -75,6 +78,9 @@ export function OnChainComparisonPanel({ pair, offChainPrice, thresholdPercent }
   // SDEX reference price — independent cross-check from Horizon trade aggregations (issue #1009).
   const sdex = useSdexPrice(pair, offChainPrice)
 
+  // AMM liquidity-pool reference price — implied spot from pool reserves (#1010, surfaced in #1152).
+  const amm = useAmmPoolPrice(pair, offChainPrice)
+
   if (!supported) {
     return (
       <div className="space-y-4">
@@ -83,6 +89,7 @@ export function OnChainComparisonPanel({ pair, offChainPrice, thresholdPercent }
           <code className="text-xs text-gray-400">docs/on-chain.md</code> for how contracts are registered.
         </p>
         <SdexReferenceSection sdex={sdex} offChainPrice={offChainPrice} />
+        <AmmReferenceSection amm={amm} />
       </div>
     )
   }
@@ -94,6 +101,7 @@ export function OnChainComparisonPanel({ pair, offChainPrice, thresholdPercent }
           Failed to load on-chain price: {error.message}
         </div>
         <SdexReferenceSection sdex={sdex} offChainPrice={offChainPrice} />
+        <AmmReferenceSection amm={amm} />
       </div>
     )
   }
@@ -107,6 +115,7 @@ export function OnChainComparisonPanel({ pair, offChainPrice, thresholdPercent }
           aria-label="Loading on-chain comparison"
         />
         <SdexReferenceSection sdex={sdex} offChainPrice={offChainPrice} />
+        <AmmReferenceSection amm={amm} />
       </div>
     )
   }
@@ -196,8 +205,75 @@ export function OnChainComparisonPanel({ pair, offChainPrice, thresholdPercent }
       )}
 
       <SdexReferenceSection sdex={sdex} offChainPrice={offChainPrice} />
+      <AmmReferenceSection amm={amm} />
     </div>
   )
+}
+
+function AmmReferenceSection({ amm }: { amm: ReturnType<typeof useAmmPoolPrice> }) {
+  if (!amm.hasPool) {
+    if (amm.error) {
+      return (
+        <div className="pt-3 border-t border-gray-800">
+          <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">AMM pool (Soroban)</p>
+          <p className="text-xs text-yellow-400" role="status">
+            Unable to load AMM liquidity pool: {amm.error.message}
+          </p>
+        </div>
+      )
+    }
+    // Pairs without a constant-product pool are common, not an error — say so and stay quiet.
+    return null
+  }
+
+  return (
+    <div className="pt-3 border-t border-gray-800">
+      <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">AMM pool (Soroban)</p>
+      {amm.loading && amm.ammPrice === null && (
+        <p className="text-xs text-gray-500" role="status">
+          Loading AMM liquidity pool…
+        </p>
+      )}
+      {amm.ammPrice !== null && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
+          <span>
+            AMM spot:{' '}
+            <span className="font-mono text-gray-300" title="Implied constant-product price from pool reserves">
+              ${formatPrice(amm.ammPrice)}
+            </span>
+          </span>
+          {amm.deviationPct !== null && (
+            <span>
+              Deviation from oracle:{' '}
+              <span className="font-mono text-gray-300">
+                {amm.deviationPct >= 0 ? '+' : ''}
+                {amm.deviationPct.toFixed(3)}%
+              </span>
+            </span>
+          )}
+          {amm.reserves && (
+            <span title="Pool reserves: base / quote">
+              Reserves:{' '}
+              <span className="font-mono text-gray-300">
+                {formatReserve(amm.reserves.base)} XLM / {formatReserve(amm.reserves.quote)} USDC
+              </span>
+            </span>
+          )}
+          {amm.isDivergent && (
+            <span className="px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300" role="status">
+              Pool diverging from oracle — possible arbitrage
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function formatReserve(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`
+  return value.toLocaleString()
 }
 
 function SdexReferenceSection({

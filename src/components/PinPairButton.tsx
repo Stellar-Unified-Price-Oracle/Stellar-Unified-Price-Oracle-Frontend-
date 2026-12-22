@@ -1,5 +1,6 @@
 import { memo, useEffect } from 'react'
 import { usePinnedPairs } from '../hooks/usePinnedPairs'
+import { markOnboardingStepDone, readOnboardingChecklist } from '../utils/onboardingChecklist'
 import type { PriceData } from '../types'
 
 interface PinPairButtonProps {
@@ -24,7 +25,16 @@ export const PinPairButton = memo(function PinPairButton({ price }: PinPairButto
     <button
       type="button"
       aria-pressed={isPinned}
-      onClick={() => (isPinned ? unpin(price.assetPair) : pin(price))}
+      onClick={() => {
+        if (isPinned) {
+          unpin(price.assetPair)
+          return
+        }
+        // Real-action checkpoint (#1150): the first pin ticks the checklist off.
+        const progress = readOnboardingChecklist()
+        if (!progress.pinPair) markOnboardingStepDone(progress, 'pin-pair')
+        pin(price)
+      }}
       className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
         isPinned
           ? 'border-cyan-500/50 text-cyan-300 hover:text-cyan-200'
