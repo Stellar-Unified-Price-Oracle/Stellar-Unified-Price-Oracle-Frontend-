@@ -1,4 +1,5 @@
 import { useState, useCallback, type ReactElement } from 'react'
+import { PreferencesPanel } from './PreferencesPanel'
 import { useTranslation } from 'react-i18next'
 import { usePreferences } from '../preferences/PreferencesContext'
 import { usePriceContext } from '../context/PriceContext'
@@ -80,6 +81,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps): ReactElement {
   const [clearStatus, setClearStatus] = useState<'idle' | 'confirming' | 'clearing' | 'done'>('idle')
   const [soundPrefs, setSoundPrefs] = useState(loadSoundPreferences)
   const [priceCacheStatus, setPriceCacheStatus] = useState<'idle' | 'clearing' | 'done'>('idle')
+  const [activeTab, setActiveTab] = useState<'general' | 'display' | 'data'>('general')
 
   const storageSize = getLocalStorageSize()
 
