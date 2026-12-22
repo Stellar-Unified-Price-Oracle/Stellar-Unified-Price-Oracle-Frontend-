@@ -4,10 +4,8 @@
  * Bounded, local-only, consent-gated aggregation of LCP/INP/CLS samples attributed to
  * route, device class and connection type. Samples carry NO identifiers (no metric id,
  * no user/session id, no full URL - routes are normalized to their pattern).
- *
- * Assumption: there is no field-data backend, so data lives in localStorage and is
- * only visible to the current browser. Retention is bounded by age and count.
  */
+import { STORAGE_KEYS, readRaw, writeRaw, remove } from './storage'
 
 export type FieldVitalName = 'LCP' | 'INP' | 'CLS'
 export type DeviceClass = 'mobile' | 'tablet' | 'desktop'
@@ -21,8 +19,8 @@ export interface FieldVitalSample {
   at: number
 }
 
-export const FIELD_VITALS_STORAGE_KEY = 'spo.fieldVitals.v1'
-export const FIELD_VITALS_CONSENT_KEY = 'spo.fieldVitals.consent'
+export const FIELD_VITALS_STORAGE_KEY = STORAGE_KEYS.fieldVitals
+export const FIELD_VITALS_CONSENT_KEY = STORAGE_KEYS.fieldVitalsConsent
 /** Retention: at most 7 days and 500 samples per metric. */
 export const FIELD_VITALS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 export const FIELD_VITALS_MAX_PER_METRIC = 500
@@ -31,22 +29,15 @@ export const FIELD_VITALS_MAX_PER_METRIC = 500
 export const FIELD_VITAL_BUDGETS: Record<FieldVitalName, number> = { LCP: 2500, INP: 200, CLS: 0.1 }
 
 export function hasFieldVitalsConsent(): boolean {
-  try {
-    return localStorage.getItem(FIELD_VITALS_CONSENT_KEY) === 'granted'
-  } catch {
-    return false
-  }
+  return readRaw(STORAGE_KEYS.fieldVitalsConsent) === 'granted'
 }
 
 export function setFieldVitalsConsent(granted: boolean): void {
-  try {
-    if (granted) localStorage.setItem(FIELD_VITALS_CONSENT_KEY, 'granted')
-    else {
-      localStorage.removeItem(FIELD_VITALS_CONSENT_KEY)
-      localStorage.removeItem(FIELD_VITALS_STORAGE_KEY)
-    }
-  } catch {
-    /* storage unavailable */
+  if (granted) {
+    writeRaw(STORAGE_KEYS.fieldVitalsConsent, 'granted')
+  } else {
+    remove(STORAGE_KEYS.fieldVitalsConsent)
+    remove(STORAGE_KEYS.fieldVitals)
   }
 }
 
@@ -115,9 +106,10 @@ export function breakdown(
 }
 
 export function loadFieldSamples(): FieldVitalSample[] {
+  const raw = readRaw(STORAGE_KEYS.fieldVitals)
+  if (!raw) return []
   try {
-    const raw = localStorage.getItem(FIELD_VITALS_STORAGE_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : []
+    const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? (parsed as FieldVitalSample[]) : []
   } catch {
     return []
@@ -141,15 +133,8 @@ export function recordFieldVital(
     connection: ctx.connection ?? 'unknown',
     at: now,
   }
-  try {
-    localStorage.setItem(
-      FIELD_VITALS_STORAGE_KEY,
-      JSON.stringify(pruneSamples([...loadFieldSamples(), sample], now)),
-    )
-    return true
-  } catch {
-    return false
-  }
+  const next = pruneSamples([...loadFieldSamples(), sample], now)
+  return writeRaw(STORAGE_KEYS.fieldVitals, JSON.stringify(next))
 }
 
 export interface FieldGateResult {

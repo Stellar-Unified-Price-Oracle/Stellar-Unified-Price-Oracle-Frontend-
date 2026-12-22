@@ -1,9 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { idbCache } from '../hooks/useIndexedDB'
-import { STORAGE_KEYS, clearAllData, readJson, readRaw, readRawResult, remove, writeJson, writeRaw } from './storage'
+import {
+  STORAGE_KEYS,
+  SESSION_STORAGE_KEYS,
+  STORAGE_INVENTORY,
+  clearAllData,
+  readJson,
+  readRaw,
+  readRawResult,
+  readSessionRaw,
+  remove,
+  removeSession,
+  writeJson,
+  writeRaw,
+  writeSessionRaw,
+} from './storage'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   idbCache._reset()
   idbCache._disableSyncQueue()
   vi.clearAllMocks()
@@ -80,8 +95,25 @@ describe('remove', () => {
   })
 })
 
+describe('sessionStorage helpers', () => {
+  it('round-trips a session string', () => {
+    writeSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId, 'tab-123')
+    expect(readSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId)).toBe('tab-123')
+  })
+
+  it('returns null for an absent session key', () => {
+    expect(readSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId)).toBeNull()
+  })
+
+  it('removeSession deletes a single session key', () => {
+    writeSessionRaw(SESSION_STORAGE_KEYS.apiVersionWarningDismissed, '1.2.3')
+    removeSession(SESSION_STORAGE_KEYS.apiVersionWarningDismissed)
+    expect(readSessionRaw(SESSION_STORAGE_KEYS.apiVersionWarningDismissed)).toBeNull()
+  })
+})
+
 describe('clearAllData', () => {
-  it('removes every registered key', async () => {
+  it('removes every registered localStorage key', async () => {
     for (const key of Object.values(STORAGE_KEYS)) writeRaw(key, 'x')
 
     await clearAllData()
@@ -91,6 +123,24 @@ describe('clearAllData', () => {
     }
   })
 
+  it('removes every key listed in STORAGE_INVENTORY.localStorage', async () => {
+    for (const entry of STORAGE_INVENTORY.localStorage) {
+      writeRaw(entry.key, 'x')
+    }
+
+    await clearAllData()
+
+    for (const entry of STORAGE_INVENTORY.localStorage) {
+      expect(readRaw(entry.key)).toBeNull()
+    }
+  })
+
+  it('does NOT touch sessionStorage (tab-scoped, cleared on tab close)', async () => {
+    writeSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId, 'tab-123')
+    await clearAllData()
+    expect(readSessionRaw(SESSION_STORAGE_KEYS.wsLeaderTabId)).toBe('tab-123')
+  })
+
   it('leaves keys the app does not own alone', async () => {
     localStorage.setItem('unrelated-third-party-key', 'keep me')
     await clearAllData()
@@ -98,7 +148,6 @@ describe('clearAllData', () => {
   })
 
   it('clears the IndexedDB caches', async () => {
-    // Seed the same stores clearAllData owns, then verify they are emptied.
     await idbCache.set('prices', 'btc', { price: 50000 })
     await idbCache.set('history', 'btc:123', { points: [1, 2] })
     await idbCache.set('preferences', 'preferences', { theme: 'dark' })
@@ -111,9 +160,37 @@ describe('clearAllData', () => {
   })
 })
 
+describe('inventory drift guards', () => {
+  it('every STORAGE_KEYS value appears in STORAGE_INVENTORY.localStorage', () => {
+    const inventoried = new Set(STORAGE_INVENTORY.localStorage.map((e) => e.key))
+    const missing = Object.values(STORAGE_KEYS).filter((k) => !inventoried.has(k))
+    expect(missing).toEqual([])
+  })
+
+  it('every STORAGE_INVENTORY.localStorage entry exists in STORAGE_KEYS', () => {
+    const registered = new Set<string>(Object.values(STORAGE_KEYS))
+    const extra = STORAGE_INVENTORY.localStorage.map((e) => e.key).filter((k) => !registered.has(k))
+    expect(extra).toEqual([])
+  })
+
+  it('every SESSION_STORAGE_KEYS value appears in STORAGE_INVENTORY.sessionStorage', () => {
+    const inventoried = new Set(STORAGE_INVENTORY.sessionStorage.map((e) => e.key))
+    const missing = Object.values(SESSION_STORAGE_KEYS).filter((k) => !inventoried.has(k))
+    expect(missing).toEqual([])
+  })
+
+  it('every STORAGE_INVENTORY.sessionStorage entry exists in SESSION_STORAGE_KEYS', () => {
+    const registered = new Set<string>(Object.values(SESSION_STORAGE_KEYS))
+    const extra = STORAGE_INVENTORY.sessionStorage.map((e) => e.key).filter((k) => !registered.has(k))
+    expect(extra).toEqual([])
+  })
+})
+
 describe('storage policy', () => {
-  it('registers only non-sensitive keys', () => {
+  it('registers no token/secret/credential-shaped localStorage keys', () => {
     // Guards against a token/secret/credential key being added without review.
+    // Note: sessionStorage is exempt for `botSecrets` (session-only, cleared on
+    // tab close — documented in DATA_INVENTORY and enforced by the storage policy).
     const forbidden = /token|secret|password|credential|apikey|api_key|session|auth/i
     for (const key of Object.values(STORAGE_KEYS)) {
       expect(key).not.toMatch(forbidden)

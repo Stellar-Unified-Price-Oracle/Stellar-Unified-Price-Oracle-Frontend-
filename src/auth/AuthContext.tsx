@@ -1,15 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { config } from '../config'
+import { createPkceParams } from './pkce'
+import { OAUTH_PROVIDERS, buildAuthorizeUrl, redirectUri, type OAuthProviderId } from './oauthProviders'
+import { fetchSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
+import { isSessionExpiry } from './sessionExpiry'
 import {
   SESSION_STORAGE_KEYS,
   readSessionRaw,
   writeSessionRaw,
   removeSession,
 } from '../utils/storage'
-import { createPkceParams } from './pkce'
-import { OAUTH_PROVIDERS, buildAuthorizeUrl, redirectUri, type OAuthProviderId } from './oauthProviders'
-import { checkSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
-import { isSessionExpiry } from './sessionExpiry'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
@@ -32,9 +32,11 @@ export type AuthScope =
  * entry here is caught by the authz coverage test (and thus CI).
  */
 export const ROUTE_SCOPES = {
-  '/webhooks': 'developer:read',
-  '/developer-insights': 'developer:read',
-  '/moderation': 'admin',
+  '/wallet': 'wallet:read',
+  '/wallet/send': 'wallet:write',
+  '/developer': 'developer:read',
+  '/developer/settings': 'developer:write',
+  '/admin': 'admin',
 } as const satisfies Record<string, AuthScope>
 
 export type GatedRoute = keyof typeof ROUTE_SCOPES
@@ -61,11 +63,9 @@ export function isAuthorized(user: AuthUser | null, route: string): boolean {
   return granted.includes(required)
 }
 
-export interface AuthContextValue {
+interface AuthContextValue {
   status: AuthStatus
   user: AuthUser | null
-  /** Scopes granted to the current user; empty array when unauthenticated. */
-  scopes: string[]
   error: string | null
   /**
    * True when the server ended the session while the user was signed in, so
@@ -100,41 +100,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hadSessionRef = useRef(false)
 
   const refresh = useCallback(async () => {
-    const result = await checkSession()
+    const session = await fetchSession()
     if (!mountedRef.current) return
-
-    if (result.state === 'authenticated') {
-      setSessionExpired(false)
-      statusRef.current = 'authenticated'
-      setUser(result.user)
-      setStatus('authenticated')
-      return
-    }
-
-    if (result.state === 'expired') {
-      // The server explicitly rejected the session. Only treat this as an
-      // expiry (with the UI warning) when we previously had a live session —
-      // a visitor who was never signed in is not "expired".
-      const next: AuthStatus = 'unauthenticated'
-      if (isSessionExpiry(statusRef.current, next)) setSessionExpired(true)
-      statusRef.current = next
-      setUser(null)
-      setStatus(next)
-      return
-    }
-
-    // result.state === 'unavailable' — the check could not complete (network
-    // failure, 5xx). Do not throw away a live session over a flaky connection.
-    if (statusRef.current === 'authenticated') {
-      // Keep the signed-in state; the next tick will try again.
-      return
-    }
-    if (statusRef.current === 'loading') {
-      // An initial check that cannot complete settles to signed out rather
-      // than hanging in `loading` forever.
-      statusRef.current = 'unauthenticated'
-      setStatus('unauthenticated')
-    }
+    const next: AuthStatus = session ? 'authenticated' : 'unauthenticated'
+    // fetchSession also maps network failures to null, so a brief outage can
+    // read as an expiry. Accepted: the warning is dismissible and non-destructive.
+    if (isSessionExpiry(statusRef.current, next)) setSessionExpired(true)
+    if (session) setSessionExpired(false)
+    statusRef.current = next
+    setUser(session)
+    setStatus(next)
   }, [])
 
   const dismissSessionExpired = useCallback(() => setSessionExpired(false), [])
@@ -226,7 +201,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     status,
     user,
-    scopes: user?.scopes ?? [],
     error,
     sessionExpired,
     dismissSessionExpired,
@@ -244,13 +218,4 @@ export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within an AuthProvider')
   return ctx
-}
-
-/**
- * Returns the auth context value, or null when rendered outside an AuthProvider.
- * Use this in components that must work without a provider (e.g. SessionExpiredBanner
- * in Storybook or test harnesses).
- */
-export function useOptionalAuth(): AuthContextValue | null {
-  return useContext(AuthContext)
 }

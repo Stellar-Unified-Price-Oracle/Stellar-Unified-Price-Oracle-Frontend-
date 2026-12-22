@@ -5,77 +5,9 @@
  * accessible `<table>` with columns for pair, price, confidence, sources, and
  * last-updated time. Supports multi-select mode.
  *
- * @example Basic usage
- * ```tsx
- * <PriceTableView
- *   items={prices}
- *   livePairs={livePairs}
- *   onRowClick={handleRowClick}
- *   onAlertClick={handleAlertClick}
- *   hasAlertFn={(pair) => alertMap.has(pair)}
- * />
- * ```
- *
- * @example With multi-select
- * ```tsx
- * <PriceTableView
- *   items={prices}
- *   livePairs={livePairs}
- *   onRowClick={handleRowClick}
- *   onAlertClick={handleAlertClick}
- *   hasAlertFn={hasAlert}
- *   selectMode
- *   selected={selectedPairs}
- *   onToggleSelect={toggleSelect}
- * />
- * ```
- *
- * ## Props table
- * | prop             | type                                          | required | description                                      |
- * |------------------|-----------------------------------------------|----------|--------------------------------------------------|
- * | `items`          | `PriceData[]`                                 | yes      | Price data rows to render                        |
- * | `livePairs`      | `Set<string>`                                 | yes      | Pairs receiving live WebSocket updates           |
- * | `isStale`        | `boolean`                                     | no       | When true, rows render at reduced opacity        |
- * | `onRowClick`     | `(pair: string) => void`                      | yes      | Called when a row is activated                   |
- * | `onAlertClick`   | `(e: React.MouseEvent, pair: string) => void` | yes      | Called when alert button is pressed              |
- * | `hasAlertFn`     | `(pair: string) => boolean`                   | yes      | Returns true if pair has an active alert         |
- * | `selectMode`     | `boolean`                                     | no       | Enables checkbox column for multi-select         |
- * | `selected`       | `Set<string>`                                 | no       | Set of currently selected pairs                  |
- * | `onToggleSelect` | `(pair: string) => void`                      | no       | Called when a row checkbox is toggled            |
- *
- * ## Sorting
- * Clicking a column header sorts ascending; clicking again toggles to descending.
- * Sort state is local to the component (not persisted). Default sort is `assetPair`
- * ascending.
- *
- * ## Edge cases
- * - **Empty `items`** — renders an empty `<tbody>`; callers should show a skeleton
- *   or empty state above this component.
- * - **`isStale = true`** — all rows render at 60 % opacity; individual row liveness
- *   dots are still shown.
- * - **Live dot** — a pulsing green dot appears next to the pair name when
- *   `livePairs.has(pair)`.
- *
- * ## Accessibility
- * - `<table>` has `aria-label` from i18n key `table.ariaLabel`.
- * - Column headers have `aria-sort` (`ascending`, `descending`, or `none`).
- * - Each row has `role="button"` and `tabIndex={0}` for keyboard activation.
- * - `aria-selected` is set on rows only when `selectMode` is active.
- * - Live and alert status dots carry `role="status"` with `aria-label`.
- * - The header row carries `aria-rowindex="1"`. Clickable rows are exposed as
- *   `role="button"`, so they must not carry `aria-rowindex` (not allowed on
- *   button semantics); their on-screen order is announced via the table's
- *   `aria-rowcount`.
- *
- * ## Virtual scrolling
- *
- * ## Virtual scrolling
- * Lists longer than {@link VIRTUALIZE_THRESHOLD} rows are windowed with
- * `@tanstack/react-virtual`: only visible rows plus a small overscan buffer
- * are mounted, inside a fixed-height scroll container. Short lists render
- * every row directly (no scroll container), matching prior behavior.
- * ArrowUp/ArrowDown move focus between rows; Home/End jump to the first/last
- * row and scroll it into view.
+ * Sorting and filtering delegate to `selectors/priceSelectors.ts` so the sorted
+ * array identity is stable across renders — that's what lets the `memo()` on
+ * this component and its children hold.
  */
 import { memo, useState, useCallback, useMemo, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -85,14 +17,12 @@ import { formatPriceWithPrecision, timeAgo } from '../utils/format'
 import type { PricePrecision, ToggleableTableColumn } from '../preferences/types'
 import type { ConnectionStatus } from '../api/websocket'
 import { SubscriptionHealthBadge } from './SubscriptionHealthBadge'
+import { selectSortedPricesByKey, type PriceSortKey, type SortDir } from '../selectors/priceSelectors'
 
 const ROW_HEIGHT_PX = 49
 const VIRTUALIZE_THRESHOLD = 50
 const OVERSCAN_ROWS = 8
 const SCROLL_CONTAINER_MAX_HEIGHT_PX = 600
-
-type SortKey = 'assetPair' | 'price' | 'confidence' | 'sources' | 'timestamp'
-type SortDir = 'asc' | 'desc'
 
 interface PriceTableViewProps {
   items: PriceData[]
@@ -130,12 +60,12 @@ export const PriceTableView = memo(function PriceTableView({
   hiddenColumns = NO_HIDDEN_COLUMNS,
 }: PriceTableViewProps) {
   const { t } = useTranslation()
-  const [sortKey, setSortKey] = useState<SortKey>('assetPair')
+  const [sortKey, setSortKey] = useState<PriceSortKey>('assetPair')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const isVisible = (key: ToggleableTableColumn) => !hiddenColumns.includes(key)
-  const ALL_COLUMNS: { key: SortKey; label: string }[] = [
+  const ALL_COLUMNS: { key: PriceSortKey; label: string }[] = [
     { key: 'assetPair', label: t('table.columns.pair') },
     { key: 'price', label: t('table.columns.price') },
     { key: 'confidence', label: t('table.columns.confidence') },
@@ -144,11 +74,11 @@ export const PriceTableView = memo(function PriceTableView({
   ]
   const COLUMNS = ALL_COLUMNS.filter((c) => c.key === 'assetPair' || c.key === 'price' || isVisible(c.key))
   // Sorting by a hidden column would be invisible to the user, so fall back to pair order.
-  const activeSortKey: SortKey = hiddenColumns.some((key) => key === sortKey) ? 'assetPair' : sortKey
+  const activeSortKey: PriceSortKey = hiddenColumns.some((key) => key === sortKey) ? 'assetPair' : sortKey
   const columnCount = COLUMNS.length + (selectMode ? 1 : 0) + 1
 
   const handleSort = useCallback(
-    (key: SortKey) => {
+    (key: PriceSortKey) => {
       if (key === sortKey) {
         setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
       } else {
@@ -159,17 +89,10 @@ export const PriceTableView = memo(function PriceTableView({
     [sortKey],
   )
 
+  // Reference-stable sort: same (items, activeSortKey, sortDir) → same output
+  // array identity, so `memo()` on rows and memoized virtualizer config hold.
   const sorted = useMemo(
-    () =>
-      [...items].sort((a, b) => {
-        let cmp = 0
-        if (activeSortKey === 'assetPair') cmp = a.assetPair.localeCompare(b.assetPair)
-        else if (activeSortKey === 'price') cmp = a.price - b.price
-        else if (activeSortKey === 'confidence') cmp = a.confidence - b.confidence
-        else if (activeSortKey === 'sources') cmp = a.sources.length - b.sources.length
-        else if (activeSortKey === 'timestamp') cmp = a.timestamp - b.timestamp
-        return sortDir === 'asc' ? cmp : -cmp
-      }),
+    () => selectSortedPricesByKey(items, activeSortKey, sortDir),
     [items, activeSortKey, sortDir],
   )
 

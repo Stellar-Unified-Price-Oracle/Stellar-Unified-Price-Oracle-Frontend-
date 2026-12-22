@@ -41,18 +41,17 @@ import { localDateToTimestamp } from '../utils/alertLifecycle'
 import { deriveSourceHealths } from '../utils/sourceHealth'
 import { WORKSPACE_PARAM, type Workspace } from '../utils/workspaceShare'
 import { OnboardingTour, resetTour } from '../components/OnboardingTour'
-import { FirstComparisonGuide } from '../components/FirstComparisonGuide'
-import { SampleDataPreview } from '../components/SampleDataPreview'
-import { readComparisonGuide, saveComparisonGuide, type ComparisonGuideProgress } from '../utils/firstComparisonGuide'
+import { OnboardingChecklist } from '../components/OnboardingChecklist'
 import {
   hydrateOnboardingChecklist,
   markOnboardingStepDone,
   saveOnboardingChecklist,
-  stepIdToFlag as stepFlag,
-  type OnboardingChecklistState,
   type OnboardingStepId,
+  type OnboardingChecklistState,
 } from '../utils/onboardingChecklist'
-import { OnboardingChecklist } from '../components/OnboardingChecklist'
+import { FirstComparisonGuide } from '../components/FirstComparisonGuide'
+import { SampleDataPreview } from '../components/SampleDataPreview'
+import { readComparisonGuide, saveComparisonGuide, type ComparisonGuideProgress } from '../utils/firstComparisonGuide'
 import { WorkspaceShareDialog } from '../components/WorkspaceShareDialog'
 import { ConfidenceRegimePanel } from '../components/ConfidenceRegimePanel'
 import { getObservedSourceRange } from '../utils/uncertaintyBand'
@@ -71,6 +70,19 @@ function mergePrices(restPrices: PriceData[], livePrices: Map<string, LivePriceE
     }
     return p
   })
+}
+
+function stepFlag(step: OnboardingStepId): keyof Omit<OnboardingChecklistState, 'dismissed'> {
+  switch (step) {
+    case 'try-export':
+      return 'tryExport'
+    case 'create-alert':
+      return 'createAlert'
+    case 'connect-channel':
+      return 'connectChannel'
+    case 'pick-pairs':
+      return 'pickPairs'
+  }
 }
 
 /**
@@ -247,6 +259,17 @@ export function Dashboard() {
   const [shareOpen, setShareOpen] = useState(() => incomingWorkspace !== null)
 
   // --- Filtering + sorting through selectors (#1134) -----------------------
+  //
+  // The previous implementation rebuilt the whole chain (search → sources →
+  // confidence → price → recency → sort) inside a single `useMemo` keyed on 12
+  // dependencies. That defeated `memo()` on cards and forced every downstream
+  // consumer to re-render whenever a filter token changed identity.
+  //
+  // Now: a `createSelector` for the predicate stage keyed on the filter values
+  // that actually matter (so changing `sortDir` doesn't re-filter, and adding
+  // a pair doesn't re-sort if the sort key/dir haven't changed), followed by
+  // `selectSortedPricesByKey` for the sort. Both return the same array identity
+  // for the same inputs, which is what the acceptance criterion asks for.
   const filteredSelector = useMemo(
     () =>
       createSelector<PriceData[], PriceData[]>(
@@ -296,6 +319,10 @@ export function Dashboard() {
     [search, sources, legacySource, minConf, maxConf, legacyConfidence, minPrice, maxPrice, updatedWithin],
   )
 
+  // Sort on top of the filtered chain via the shared memoized selector.
+  // `selectSortedPricesByKey` gives a stable identity for the same
+  // (filtered, key, dir) triple — so re-renders with unchanged inputs return
+  // the exact same array reference (the #1134 acceptance criterion).
   const filtered = useMemo(() => {
     const filteredByPredicates = filteredSelector(merged)
     const { key, dir } = sortToKeyDir(sort, sortDir)
