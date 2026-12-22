@@ -222,6 +222,10 @@ export function AppContent(): ReactElement {
               }
             />
             <Route
+              path="/auth/callback"
+              element={<AuthCallback />}
+            />
+            <Route
               path="*"
               element={
                 <RouteSuspense fallback={<NotFoundSkeleton />}>

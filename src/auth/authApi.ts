@@ -21,6 +21,8 @@ export interface AuthUser {
   email: string | null
   avatarUrl: string | null
   provider: 'github' | 'google' | 'freighter' | 'stellar'
+  /** Authorization scopes granted to this user, populated from the /auth/me response. */
+  scopes?: string[]
 }
 
 const AUTH_BASE = `${config.apiUrl}/auth`
