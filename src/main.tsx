@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App'
+import { App } from './App'
 import './index.css'
 import { afterFirstPaint, markBoot, markStage, runWhenIdle } from './perf/startup'
 import { getMissingRequiredEnvVars } from './config/validateEnv'
