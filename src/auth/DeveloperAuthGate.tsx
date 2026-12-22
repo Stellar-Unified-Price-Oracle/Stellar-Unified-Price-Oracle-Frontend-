@@ -1,7 +1,7 @@
 import { type ReactElement, type ReactNode } from 'react'
 import { useAuth } from './AuthContext'
 import { LoginButtons } from './LoginButtons'
-import { requiredScopeFor, type GatedRoute } from './authz'
+import { isAuthorized, requiredScopeFor, type GatedRoute } from './authz'
 
 /**
  * Gates a developer feature (API keys, webhooks, …) behind a verified SSO
@@ -41,12 +41,18 @@ export function DeveloperAuthGate({
   }
 
   const requiredScope = requiredScopeFor(route)
-  if (!scopes.includes(requiredScope)) {
+  // Fail closed: a route without a scope entry is never authorized.
+  if (!requiredScope || !isAuthorized(scopes, route)) {
     return (
       <div className="flex flex-col items-center gap-4 py-6 text-center">
         <p className="text-sm text-gray-400 max-w-xs">
-          You do not have permission to access {feature}. This action requires the{' '}
-          <code className="text-gray-300">{requiredScope}</code> scope.
+          You do not have permission to access {feature}.
+          {requiredScope ? (
+            <>
+              {' '}
+              This action requires the <code className="text-gray-300">{requiredScope}</code> scope.
+            </>
+          ) : null}
         </p>
       </div>
     )

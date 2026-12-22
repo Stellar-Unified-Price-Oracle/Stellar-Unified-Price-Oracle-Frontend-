@@ -15,7 +15,6 @@ import { useAlerts } from '../hooks/useAlerts'
 import { useAlertDigest } from '../hooks/useAlertDigest'
 import type { DigestFrequency } from '../utils/alertDigest'
 import { WebhookTestPayloadSchema, webhookTestPayload } from '../api/webhookPayload'
-import { maskSecret } from '../utils/maskSecret'
 
 interface NotificationConfig {
   email: { address: string; enabled: boolean }
@@ -539,7 +538,7 @@ export function NotificationChannelsModal({ isOpen, onClose }: Props): ReactElem
         )}
 
         {activeTab === 'webhook' && (
-          <DeveloperAuthGate feature="webhook configuration">
+          <DeveloperAuthGate route="/webhooks">
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <StatusDot active={!!config.webhook.url && config.webhook.enabled} />

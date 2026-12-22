@@ -32,11 +32,9 @@ export type AuthScope =
  * entry here is caught by the authz coverage test (and thus CI).
  */
 export const ROUTE_SCOPES = {
-  '/wallet': 'wallet:read',
-  '/wallet/send': 'wallet:write',
-  '/developer': 'developer:read',
-  '/developer/settings': 'developer:write',
-  '/admin': 'admin',
+  '/webhooks': 'developer:read',
+  '/developer-insights': 'developer:read',
+  '/moderation': 'admin',
 } as const satisfies Record<string, AuthScope>
 
 export type GatedRoute = keyof typeof ROUTE_SCOPES

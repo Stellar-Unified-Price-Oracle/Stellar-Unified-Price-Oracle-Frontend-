@@ -24,6 +24,7 @@ import { PreferencesProvider } from './preferences/PreferencesContext'
 import { ErrorReporterProvider } from './context/ErrorReporterContext'
 import { WalletProvider } from './wallet/WalletContext'
 import { AuthProvider } from './auth/AuthContext'
+import { DeveloperAuthGate } from './auth/DeveloperAuthGate'
 import { AuthCallback } from './pages/AuthCallback'
 import { Inbox } from './pages/Inbox'
 import { useWebVitals } from './hooks/useWebVitals'
@@ -180,12 +181,33 @@ export function AppContent(): ReactElement {
                 </RouteSuspense>
               }
             />
-            <Route path="/webhooks" element={<Webhooks />} />
+            <Route
+              path="/webhooks"
+              element={
+                <DeveloperAuthGate route="/webhooks">
+                  <Webhooks />
+                </DeveloperAuthGate>
+              }
+            />
             <Route path="/inbox" element={<Inbox />} />
-            <Route path="/moderation" element={<Moderation />} />
+            <Route
+              path="/moderation"
+              element={
+                <DeveloperAuthGate route="/moderation">
+                  <Moderation />
+                </DeveloperAuthGate>
+              }
+            />
             <Route path="/transparency" element={<Transparency />} />
             <Route path="/roadmap" element={<Roadmap />} />
-            <Route path="/developer-insights" element={<DeveloperInsights />} />
+            <Route
+              path="/developer-insights"
+              element={
+                <DeveloperAuthGate route="/developer-insights">
+                  <DeveloperInsights />
+                </DeveloperAuthGate>
+              }
+            />
             <Route
               path="/security"
               element={
