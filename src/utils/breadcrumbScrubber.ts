@@ -60,10 +60,25 @@ export function scrubBreadcrumbData(value: unknown, depth = 0): unknown {
  * Scrubs the message and data of a Sentry breadcrumb. Generic over the breadcrumb
  * shape so this module does not need to import Sentry's types.
  */
-export function scrubBreadcrumb<T extends { message?: string; data?: Record<string, unknown> }>(breadcrumb: T): T {
+export function scrubBreadcrumb<T extends { message?: string; data?: Record<string, unknown>; [key: string]: unknown }>(breadcrumb: T): T {
   return {
     ...breadcrumb,
     ...(breadcrumb.message !== undefined && { message: scrubString(breadcrumb.message) }),
     ...(breadcrumb.data !== undefined && { data: scrubBreadcrumbData(breadcrumb.data) as Record<string, unknown> }),
   }
 }
+
+/**
+ * Alias used by lib/sentry.ts and the property tests (#1105).
+ * Accepts a full Sentry Breadcrumb (which includes `category` and other
+ * fields) because the generic constraint above already passes those through.
+ */
+export function scrubPersonalData(breadcrumb: Record<string, unknown>): Record<string, unknown> {
+  return scrubBreadcrumb(breadcrumb as { message?: string; data?: Record<string, unknown> }) as Record<string, unknown>
+}
+
+/**
+ * Scrubs personal data from a free-text string (#1105).
+ * Masks e-mail addresses and IPv4 addresses.
+ */
+export const scrubPersonalText = scrubString

@@ -18,6 +18,7 @@ import {
 } from '../utils/chunks'
 import { subscribeToInbox, unreadInboxCount } from '../services/inbox'
 import { SessionExpiredBanner } from '../auth/SessionExpiredBanner'
+import { Footer } from './Footer'
 import { QueuedRequestsBadge } from './QueuedRequestsBadge'
 import { WalletButton } from './WalletButton'
 
@@ -276,6 +277,8 @@ export function Layout({ children }: { children: ReactNode }): ReactElement {
         <NavLink to="/moderation" className="underline underline-offset-2 hover:text-cyan-500 dark:hover:text-cyan-400">
           Moderation
         </NavLink>
+        <span aria-hidden="true"> · </span>
+        <Footer />
       </footer>
 
       {/* ── Mobile bottom navigation bar ──────────────────────────── */}

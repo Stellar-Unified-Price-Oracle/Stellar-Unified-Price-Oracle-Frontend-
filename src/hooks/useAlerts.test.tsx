@@ -121,7 +121,7 @@ beforeEach(() => {
   // The alert-create rate limiter is a module-level singleton (5/min); reset it
   // so earlier tests in this file don't exhaust the budget for later ones.
   getLimiter('alertCreate').reset()
-  vi.mocked(usePriceContext).mockReturnValue({ livePrices: new Map(), prices: [] } as ReturnType<
+  vi.mocked(usePriceContext).mockReturnValue({ livePrices: new Map(), prices: [] } as unknown as ReturnType<
     typeof usePriceContext
   >)
   addToastMock.mockClear()

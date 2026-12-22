@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
 import { afterFirstPaint, markBoot, markStage, runWhenIdle } from './perf/startup'
+import { initSentry } from './utils/sentry'
 import { getMissingRequiredEnvVars } from './config/validateEnv'
 import { installConsoleAggregator } from './utils/consoleAggregator'
 import { installCspReporting } from './utils/cspReporting'
@@ -71,5 +72,10 @@ if (missingEnvVars.length > 0) {
 // allowed to run.
 afterFirstPaint(() => {
   markStage('shell')
-  runWhenIdle(() => markStage('idle'))
+  runWhenIdle(() => {
+    markStage('idle')
+    // Initialize Sentry after first paint so it doesn't delay the critical path.
+    // No-op when VITE_SENTRY_DSN is unset.
+    initSentry()
+  })
 })
