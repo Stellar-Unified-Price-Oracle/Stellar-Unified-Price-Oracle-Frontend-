@@ -20,6 +20,15 @@ import { trackEvent } from '../hooks/useAnalytics'
 export interface FeatureFlagDefinition {
   /** What the flag controls, for maintainers reading this file. */
   description: string
+  /**
+   * Team or person accountable for retiring this flag (#1027). Every flag must
+   * name an owner so stale-flag audits have someone to ping.
+   */
+  owner: string
+  /** ISO date (yyyy-mm-dd) the flag was introduced, for the 90-day staleness audit (#1027). */
+  createdAt: string
+  /** ISO date (yyyy-mm-dd) by which the flag must be removed or its expiry consciously renewed (#1027). */
+  expiresAt: string
   /** State used when there is no env override and no rollout percentage applies. */
   defaultEnabled: boolean
   /**
@@ -37,6 +46,9 @@ export const FEATURE_FLAGS = {
   /** Console + analytics reporting when JS heap usage exceeds the memory threshold (#322). */
   memoryWarningReporting: {
     description: 'Report a warning when JS heap usage exceeds the memory threshold.',
+    owner: 'frontend-platform',
+    createdAt: '2026-08-26',
+    expiresAt: '2026-12-31',
     defaultEnabled: true,
     // Rolled out to every browser so the heap monitor is active everywhere by default.
     rolloutPercentage: 100,
@@ -44,6 +56,48 @@ export const FEATURE_FLAGS = {
 } as const satisfies Record<string, FeatureFlagDefinition>
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS
+
+// ---------------------------------------------------------------------------
+// Flag audit (#1027) — every flag must name an owner, carry an expiry, and be
+// removed once it is older than FLAG_STALENESS_DAYS. `npm run lint:flags` runs
+// the same rules as a CI-visible lint check; the unit test asserts them too.
+// ---------------------------------------------------------------------------
+
+/** A flag older than this many days is stale and must be removed or renewed. */
+export const FLAG_STALENESS_DAYS = 90
+
+/** Returns one human-readable audit issue per stale or under-documented flag. */
+export function auditFeatureFlags(now: Date = new Date()): string[] {
+  const issues: string[] = []
+  const dayMs = 24 * 60 * 60 * 1000
+
+  for (const [key, definition] of Object.entries(FEATURE_FLAGS)) {
+    if (!definition.owner.trim()) issues.push(`${key}: flag has no owner`)
+
+    const createdAt = Date.parse(definition.createdAt)
+    const expiresAt = Date.parse(definition.expiresAt)
+
+    if (Number.isNaN(createdAt)) issues.push(`${key}: createdAt '${definition.createdAt}' is not a valid ISO date`)
+    if (Number.isNaN(expiresAt)) {
+      issues.push(`${key}: expiresAt '${definition.expiresAt}' is not a valid ISO date`)
+    } else {
+      if (expiresAt < now.getTime()) {
+        issues.push(`${key}: expired on ${definition.expiresAt} — remove the flag or consciously renew its expiry`)
+      }
+      if (!Number.isNaN(createdAt) && expiresAt < createdAt + FLAG_STALENESS_DAYS * dayMs) {
+        issues.push(
+          `${key}: created ${definition.createdAt} and older than ${FLAG_STALENESS_DAYS} days without a renewed expiry (expiresAt ${definition.expiresAt}) — remove the fully rolled-out flag or consciously renew its expiry`,
+        )
+      }
+      if (expiresAt - now.getTime() > FLAG_STALENESS_DAYS * dayMs) {
+        issues.push(`${key}: expiresAt ${definition.expiresAt} is more than ${FLAG_STALENESS_DAYS} days out — keep expiries short so flags cannot outlive their rollout`)
+      }
+    }
+  }
+
+  return issues
+}
+
 
 function envVarName(key: string): string {
   const screaming = key.replace(/([A-Z])/g, '_$1').toUpperCase()

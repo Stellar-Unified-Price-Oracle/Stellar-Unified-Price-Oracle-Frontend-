@@ -405,29 +405,6 @@ export const TreasuryEntrySchema = z.object({
 
 export const TreasurySchema = z.array(TreasuryEntrySchema)
 
-// ── #1021 Developer usage schemas ────────────────────────────────────────────
-
-export const DeveloperUsageDaySchema = z.object({
-  date: z.string().min(1),
-  requests: z.number().int().min(0),
-  clientErrors: z.number().int().min(0),
-  serverErrors: z.number().int().min(0),
-})
-
-export const DeveloperUsageKeySchema = z.object({
-  keyId: z.string().min(1),
-  label: z.string().min(1),
-  requests: z.number().int().min(0),
-  clientErrors: z.number().int().min(0),
-  serverErrors: z.number().int().min(0),
-  rateLimitHits: z.number().int().min(0),
-})
-
-export const DeveloperUsageResponseSchema = z.object({
-  days: z.array(DeveloperUsageDaySchema),
-  keys: z.array(DeveloperUsageKeySchema),
-})
-
 // ── Type inference from schemas ──────────────────────────────────────────────
 
 export type PriceDataFromSchema = z.infer<typeof PriceDataSchema>

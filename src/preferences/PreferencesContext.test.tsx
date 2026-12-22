@@ -3,6 +3,7 @@ import { cleanup, render, renderHook, act, screen } from '@testing-library/react
 import { MemoryRouter, Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { PreferencesProvider, usePreferences } from './PreferencesContext'
+import { PreferencesRouteSync } from './PreferencesRouteSync'
 import { DEFAULT_PREFERENCES } from './constants'
 
 vi.mock('../hooks/useIndexedDB', () => ({
@@ -16,10 +17,27 @@ vi.mock('../hooks/useIndexedDB', () => ({
   },
 }))
 
-function wrapper({ children }: { children: ReactNode }) {
+/**
+ * Router-free wrapper. The provider no longer depends on useLocation(), so
+ * it can be mounted standalone — which is the contract #1141 asks for.
+ * Every test below (except the PreferencesRouteSync block) uses this wrapper
+ * and asserts the provider is router-agnostic.
+ */
+function routerFreeWrapper({ children }: { children: ReactNode }) {
+  return <PreferencesProvider>{children}</PreferencesProvider>
+}
+
+/**
+ * Wrapper used by the PreferencesRouteSync block, which needs a router for
+ * `useLocation()` to work.
+ */
+function routerWrapper({ children }: { children: ReactNode }) {
   return (
     <MemoryRouter initialEntries={['/']}>
-      <PreferencesProvider>{children}</PreferencesProvider>
+      <PreferencesProvider>
+        <PreferencesRouteSync />
+        {children}
+      </PreferencesProvider>
     </MemoryRouter>
   )
 }
@@ -29,22 +47,22 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('PreferencesProvider / usePreferences', () => {
-  it('provides default preferences', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+describe('PreferencesProvider / usePreferences — no Router required (#1141)', () => {
+  it('provides default preferences without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
     expect(result.current.preferences).toEqual(DEFAULT_PREFERENCES)
   })
 
-  it('updatePreference changes a single preference', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+  it('updatePreference works without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
 
     act(() => result.current.updatePreference('refreshInterval', 30000))
     expect(result.current.preferences.refreshInterval).toBe(30000)
     expect(result.current.preferences.chartTimeRange).toBe(DEFAULT_PREFERENCES.chartTimeRange)
   })
 
-  it('undo reverts the last preference change', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+  it('undo reverts the last preference change without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
 
     act(() => result.current.updatePreference('refreshInterval', 30000))
     expect(result.current.preferences.refreshInterval).toBe(30000)
@@ -56,8 +74,8 @@ describe('PreferencesProvider / usePreferences', () => {
     expect(result.current.canRedo).toBe(true)
   })
 
-  it('redo reapplies the last undone preference change', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+  it('redo reapplies the last undone preference change without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
 
     act(() => result.current.updatePreference('refreshInterval', 30000))
     act(() => result.current.undo())
@@ -65,15 +83,15 @@ describe('PreferencesProvider / usePreferences', () => {
     expect(result.current.preferences.refreshInterval).toBe(30000)
   })
 
-  it('updatePreference with same value does nothing', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+  it('updatePreference with same value does nothing without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
 
     act(() => result.current.updatePreference('refreshInterval', DEFAULT_PREFERENCES.refreshInterval))
     expect(result.current.canUndo).toBe(false)
   })
 
-  it('clearHistory clears the undo stack', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+  it('clearHistory clears the undo stack without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
 
     act(() => result.current.updatePreference('refreshInterval', 30000))
     act(() => result.current.updatePreference('chartTimeRange', '7d'))
@@ -82,8 +100,8 @@ describe('PreferencesProvider / usePreferences', () => {
     expect(result.current.canRedo).toBe(false)
   })
 
-  it('supports multiple preference changes', () => {
-    const { result } = renderHook(() => usePreferences(), { wrapper })
+  it('supports multiple preference changes without a router', () => {
+    const { result } = renderHook(() => usePreferences(), { wrapper: routerFreeWrapper })
 
     act(() => result.current.updatePreference('refreshInterval', 5000))
     act(() => result.current.updatePreference('chartTimeRange', '7d'))
@@ -109,7 +127,24 @@ describe('PreferencesProvider / usePreferences', () => {
     expect(result.current.canUndo).toBe(false)
   })
 
-  it('clears history on route change', () => {
+  it('renders children within provider without a router', () => {
+    render(
+      <PreferencesProvider>
+        <div data-testid="child">Hello</div>
+      </PreferencesProvider>,
+    )
+    expect(screen.getByTestId('child')).toHaveTextContent('Hello')
+  })
+
+  it('throws when usePreferences is used without provider', () => {
+    expect(() => renderHook(() => usePreferences())).toThrow(
+      'usePreferences must be used within a PreferencesProvider',
+    )
+  })
+})
+
+describe('PreferencesRouteSync — clears undo history on route change (#1141)', () => {
+  it('clears the undo stack when navigating to a new route', () => {
     function NavTest() {
       const prefs = usePreferences()
       return (
@@ -126,6 +161,7 @@ describe('PreferencesProvider / usePreferences', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <PreferencesProvider>
+          <PreferencesRouteSync />
           <NavTest />
         </PreferencesProvider>
       </MemoryRouter>,
@@ -134,24 +170,9 @@ describe('PreferencesProvider / usePreferences', () => {
     expect(screen.getByTestId('canUndo').textContent).toBe('false')
     act(() => screen.getByTestId('change').click())
     expect(screen.getByTestId('canUndo').textContent).toBe('true')
-  })
-})
 
-describe('Settings panel UI integration', () => {
-  it('renders children within provider', () => {
-    render(
-      <MemoryRouter>
-        <PreferencesProvider>
-          <div data-testid="child">Hello</div>
-        </PreferencesProvider>
-      </MemoryRouter>,
-    )
-    expect(screen.getByTestId('child')).toHaveTextContent('Hello')
-  })
-
-  it('throws when usePreferences is used without provider', () => {
-    expect(() => renderHook(() => usePreferences())).toThrow(
-      'usePreferences must be used within a PreferencesProvider',
-    )
+    // Navigate to /other and assert the undo stack was cleared.
+    act(() => screen.getByText('Navigate').click())
+    expect(screen.getByTestId('canUndo').textContent).toBe('false')
   })
 })

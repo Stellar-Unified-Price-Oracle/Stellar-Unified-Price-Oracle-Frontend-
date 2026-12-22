@@ -233,7 +233,26 @@ same guarantee for the source history that produced them.
 8. **Merging**: use **Squash and merge** for feature/fix branches to keep the `main`
    history linear. The squash commit message must follow Conventional Commits.
 
+### Required checks and merge queue
+
+Branch protection on `main` is enforced by GitHub, not by convention:
+
+- The **`frontend`** status check (from `.github/workflows/ci.yml`) is **required**.
+  A PR whose `frontend` check is failing, pending, or missing **cannot be merged** —
+  including PRs with typecheck, lint, build, or test failures.
+- **Admin bypass is disabled.** Maintainers cannot merge past a red `frontend` check;
+  fix the failure or revert the offending change instead.
+- The **merge queue** is enabled for `main`. Add PRs to the queue rather than merging
+  directly; the queue re-runs `frontend` against the queued head before landing.
+
+To verify the settings, open
+[Settings → Branches](https://github.com/Stellar-Unified-Price-Oracle/Stellar-Unified-Price-Oracle-Frontend-/settings/branches)
+and confirm the `main` rule has `frontend` listed under *Require status checks to pass
+before merging*, *Do not allow bypassing the above settings* is checked, and *Require
+merge queue* is enabled. Report any drift in an issue referencing #1127.
+
 ### Draft PRs
+=======
 
 Open a Draft PR early when you want feedback on direction before the work is done.
 Mark it ready for review only when all checks pass and the PR checklist is complete.

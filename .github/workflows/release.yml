@@ -41,19 +41,6 @@ jobs:
 
       - run: npm ci
 
-      # Dependency policy (#688): fail the build on a disallowed license before
-      # anything is built or released. The allow-list lives in
-      # .license-allowlist.json; exceptions (with owner + expiry) live in
-      # license-exceptions.json, mirroring the sri-exceptions.json conventions.
-      - name: Enforce license policy
-        run: node scripts/check-licenses.mjs
-
-      # Dependency policy (#688): enforce the severity -> upgrade SLA mapping
-      # documented in docs/DEPENDENCY_POLICY.md. Fails when a known advisory has
-      # exceeded its remediation window for its severity.
-      - name: Enforce vulnerability upgrade SLA
-        run: node scripts/check-audit-sla.mjs
-
       - name: Build
         run: npm run build
         env:

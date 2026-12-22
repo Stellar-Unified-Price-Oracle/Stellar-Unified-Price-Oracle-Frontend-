@@ -29,6 +29,7 @@
  */
 
 import { captureError, captureMessage, addSentryBreadcrumb, setSentryContext, getSentryConfig } from './sentry'
+import { showApiErrorToast } from '../context/ToastContext'
 
 export interface ErrorContext {
   component?: string
@@ -117,10 +118,12 @@ export function reportError(error: Error | string, options: ErrorReportOptions =
     stack,
   })
 
-  // Optionally notify user
+  // Optionally notify user. Routes through ToastContext's module-level listener
+  // (`showApiErrorToast`) so this non-React module can surface a toast without
+  // needing to be inside a <ToastProvider>. No-ops when no provider is mounted
+  // (e.g. in unit tests that render a component in isolation).
   if (notifyUser) {
-    // TODO: Integrate with toast notification system
-    console.warn(`User notification for error: ${errorMessage}`)
+    showApiErrorToast(errorMessage)
   }
 
   // Optionally re-throw

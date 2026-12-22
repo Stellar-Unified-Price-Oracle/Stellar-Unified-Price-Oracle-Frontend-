@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { AppContent } from './App'
+import { ROUTE_SCOPES } from './auth/authorization'
 import { ErrorReporterProvider } from './context/ErrorReporterContext'
 import type { PriceContextValue } from './context/PriceContext'
 import { ToastProvider } from './context/ToastContext'
@@ -155,5 +156,20 @@ describe('App routing', () => {
 
     await user.click(card)
     expect(await screen.findByRole('button', { name: 'Go back to dashboard' }, FIND)).toBeInTheDocument()
+  })
+})
+
+describe('ROUTE_SCOPES gating', () => {
+  const scopedRoutes = Object.keys(ROUTE_SCOPES)
+
+  it('lists at least one scoped route', () => {
+    expect(scopedRoutes.length).toBeGreaterThan(0)
+  })
+
+  it.each(scopedRoutes)('gates %s with DeveloperAuthGate for unauthenticated users', async (route) => {
+    renderRoute(route)
+    // Unauthenticated visitors must hit the gate rather than the protected page.
+    expect(await screen.findByTestId('developer-auth-gate', {}, FIND)).toBeInTheDocument()
+    expect(screen.queryByText('404')).not.toBeInTheDocument()
   })
 })

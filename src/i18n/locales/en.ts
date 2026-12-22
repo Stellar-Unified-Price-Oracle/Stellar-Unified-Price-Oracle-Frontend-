@@ -11,6 +11,7 @@ const en = {
   footer: {
     text: 'Stellar Unified Price Oracle · Developer Portal & Analytics Dashboard',
     securityLink: 'Security',
+    version: 'v{{version}} ({{sha}})',
   },
 
   // ── Dashboard page ───────────────────────────────────────────────────────

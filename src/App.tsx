@@ -178,20 +178,33 @@ export function AppContent(): ReactElement {
                 </RouteSuspense>
               }
             />
-            <Route path="/webhooks" element={<Webhooks />} />
-            <Route path="/inbox" element={<Inbox />} />
-            <Route path="/moderation" element={<Moderation />} />
-            <Route path="/transparency" element={<Transparency />} />
-            <Route path="/roadmap" element={<Roadmap />} />
             <Route
-              path="/developer"
+              path="/webhooks"
               element={
-                <DeveloperAuthGate>
-                  <DeveloperDashboard />
+                <DeveloperAuthGate route="/webhooks">
+                  <Webhooks />
                 </DeveloperAuthGate>
               }
             />
-            <Route path="/developer-insights" element={<DeveloperInsights />} />
+            <Route path="/inbox" element={<Inbox />} />
+            <Route
+              path="/moderation"
+              element={
+                <DeveloperAuthGate route="/moderation">
+                  <Moderation />
+                </DeveloperAuthGate>
+              }
+            />
+            <Route path="/transparency" element={<Transparency />} />
+            <Route path="/roadmap" element={<Roadmap />} />
+            <Route
+              path="/developer-insights"
+              element={
+                <DeveloperAuthGate route="/developer-insights">
+                  <DeveloperInsights />
+                </DeveloperAuthGate>
+              }
+            />
             <Route
               path="/security"
               element={

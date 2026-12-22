@@ -164,10 +164,10 @@ export function PriceDetail() {
   )
 
   return (
-    // The whole page is built from dark cards and dark-only text colours, so it
-    // renders on an always-dark canvas — its light-mode appearance was never
-    // coherent and failed colour-contrast (e.g. gray-100 headings on white).
-    <div className="-m-6 p-6 bg-gray-950">
+    // #1197 — use a theme-aware background token instead of hard-coding
+    // bg-gray-950 so the page works in both light and dark themes without
+    // forcing the always-dark canvas that failed contrast in light mode.
+    <div className="-m-6 p-6 bg-[var(--color-surface-page,theme(colors.gray.950))] dark:bg-gray-950">
       <button
         type="button"
         onClick={() => navigate('/dashboard')}
