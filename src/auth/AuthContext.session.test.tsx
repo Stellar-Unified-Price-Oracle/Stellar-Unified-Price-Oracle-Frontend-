@@ -8,6 +8,10 @@ import { checkSession } from './authApi'
 
 vi.mock('./authApi', () => ({
   checkSession: vi.fn(),
+  // Keep fetchSession defined so any transitive import elsewhere still resolves —
+  // AuthContext itself now uses checkSession (three-state), but the API surface
+  // stays complete for other modules.
+  fetchSession: vi.fn(async () => null),
   exchangeCode: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
   signOutEverywhere: vi.fn().mockResolvedValue(undefined),

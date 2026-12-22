@@ -36,7 +36,10 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     )
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText(/encountered an error/i)).toBeInTheDocument()
+    // The fallback copy uses the category-aware ERROR_CATEGORY_COPY (#867).
+    // A bare `new Error('💥')` classifies as `unknown`, whose title is
+    // "Something went wrong" — the old "encountered an error" wording is gone.
+    expect(screen.getByText(/something went wrong/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument()
     spy.mockRestore()
   })
