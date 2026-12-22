@@ -1,5 +1,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { isFeatureEnabled, hashToPercent, subscribeFeatureFlagOverrides } from './featureFlags'
+import {
+  isFeatureEnabled,
+  hashToPercent,
+  subscribeFeatureFlagOverrides,
+  auditFeatureFlags,
+  FEATURE_FLAGS,
+} from './featureFlags'
 
 type WindowWithFeatureFlags = Window & {
   __featureFlags?: {
@@ -72,5 +78,26 @@ describe('hashToPercent', () => {
       expect(pct).toBeGreaterThanOrEqual(0)
       expect(pct).toBeLessThan(100)
     }
+  })
+})
+
+describe('feature flag audit (#1027)', () => {
+  it('every registered flag has an owner and an expiry', () => {
+    expect(Object.keys(FEATURE_FLAGS).length).toBeGreaterThan(0)
+    for (const [key, definition] of Object.entries(FEATURE_FLAGS)) {
+      expect(definition.owner.trim(), `${key} must name an owner`).not.toBe('')
+      expect(Date.parse(definition.createdAt), `${key} createdAt must be a valid ISO date`).not.toBeNaN()
+      expect(Date.parse(definition.expiresAt), `${key} expiresAt must be a valid ISO date`).not.toBeNaN()
+    }
+  })
+
+  it('reports no stale or expired flags today', () => {
+    expect(auditFeatureFlags()).toEqual([])
+  })
+
+  it('flags definitions whose expiry has passed', () => {
+    expect(auditFeatureFlags(new Date('2027-01-02T00:00:00Z'))).toEqual([
+      expect.stringContaining('memoryWarningReporting: expired on 2026-12-31'),
+    ])
   })
 })
