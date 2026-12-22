@@ -1,5 +1,4 @@
-import { createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { createContext, useContext, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { applyRtl } from '../i18n'
 import i18n from '../i18n'
 import { useUndoRedo, type Command } from '../hooks/useUndoRedo'
@@ -25,8 +24,6 @@ interface PreferencesContextValue {
 const PreferencesContext = createContext<PreferencesContextValue | null>(null)
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const location = useLocation()
-  const prevPathRef = useRef(location.pathname)
   const [idbLoaded, setIdbLoaded] = useState(false)
 
   const {
@@ -48,10 +45,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false
     idbCache.get<Preferences>('preferences', PREFS_IDB_KEY, Infinity).then((saved) => {
-      // Guard against state updates after unmount — the async read can resolve
-      // after the provider is torn down (e.g. at the end of a unit test), and
-      // calling setState there schedules a render against a destroyed
-      // environment, surfacing as an unhandled "window is not defined".
       if (cancelled) return
       if (saved) reset({ ...DEFAULT_PREFERENCES, ...saved })
       setIdbLoaded(true)
@@ -65,14 +58,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (idbLoaded) {
       idbCache.set('preferences', PREFS_IDB_KEY, preferences)
-      // Broadcast preferences change to other tabs
       prefsChannel.broadcast('preferences-update', preferences)
     }
   }, [preferences, idbLoaded])
 
   // Keep <html dir="rtl|ltr"> in sync with the rtlEnabled preference override.
-  // When rtlEnabled is true we force RTL regardless of the active language;
-  // when false we let the language code decide (passing undefined).
   useEffect(() => {
     applyRtl(i18n.language, preferences.rtlEnabled || undefined)
   }, [preferences.rtlEnabled])
@@ -82,8 +72,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       const previousValue = preferences[key]
       if (previousValue === value) return
 
-      // Both directions go through the slice reducers, so an update can only ever
-      // touch the slice that owns `key`.
       const command: Command<Preferences> = {
         apply: (s) => preferencesReducer(s, setPreference(key, value)),
         undo: (s) => preferencesReducer(s, setPreference(key, previousValue)),
@@ -93,13 +81,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     },
     [preferences, execute],
   )
-
-  useEffect(() => {
-    if (prevPathRef.current !== location.pathname) {
-      clear()
-      prevPathRef.current = location.pathname
-    }
-  }, [location.pathname, clear])
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
