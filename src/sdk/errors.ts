@@ -29,13 +29,23 @@ export class OracleError extends Error {
   readonly retryAfterMs: number | null
   readonly body?: unknown
   constructor(message: string, init: OracleErrorInit = {}, retryable = false) {
-    super(message, init.cause === undefined ? undefined : { cause: init.cause })
+    super(message)
     this.name = new.target.name
     this.status = init.status
     this.code = init.code ?? 'unknown'
     this.retryable = retryable
     this.retryAfterMs = init.retryAfterMs ?? null
     this.body = init.body
+    // Assign cause manually: passing { cause } to super() requires ES2022.Error
+    // in the tsconfig lib, which the app tsconfig does not include.
+    if (init.cause !== undefined) {
+      Object.defineProperty(this, 'cause', {
+        value: init.cause,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      })
+    }
   }
 }
 export class OracleBadRequestError extends OracleError {

@@ -114,6 +114,7 @@ export function generateSyntheticDisclosures(count = 100): OperatorDisclosure[] 
 
   return Array.from({ length: count }, (_, i) => ({
     id: `DISC-BENCH-${i + 1}`,
+    operatorId: `operator-bench-${i + 1}`,
     operatorName: `Oracle Operator ${i + 1}`,
     stellarAddress: 'GCHAI777777777777777777777777777777777777777777777777777',
     organization: `Organization ${String.fromCharCode(65 + (i % 26))}`,
@@ -121,6 +122,9 @@ export function generateSyntheticDisclosures(count = 100): OperatorDisclosure[] 
     materiality: materialities[i % materialities.length],
     affectedPairs: ['XLM/USD', 'EURC/USD', 'BTC/USD'],
     description: `Operator disclosure test payload #${i + 1}`,
+    financialInterestEstimate: null,
+    disclosedAt: 1772000000000 + i * 3600000,
+    lastVerifiedAt: null,
     provenance: {
       attestationHash: `hash_${i}_0123456789abcdef0123456789abcdef0123456789abcdef0123456789`,
       signedBy: 'GCHAI777777777777777777777777777777777777777777777777777',
@@ -129,7 +133,6 @@ export function generateSyntheticDisclosures(count = 100): OperatorDisclosure[] 
       timestamp: 1772000000000 + i * 3600000,
       method: 'on_chain_attestation',
     },
-    updatedAt: 1772000000000 + i * 3600000,
   }))
 }
 

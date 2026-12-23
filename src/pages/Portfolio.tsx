@@ -12,6 +12,8 @@ import {
   type PortfolioNumeraire,
   type PortfolioStore,
 } from '../portfolio/portfolio'
+import { PortfolioMovement } from '../components/PortfolioMovement'
+import type { ValuedHolding } from '../utils/portfolio'
 
 const PORTFOLIO_STORE_KEY = 'local-portfolio-snapshots'
 const MAX_PORTFOLIO_SNAPSHOTS = 50
@@ -87,6 +89,24 @@ export function Portfolio() {
       calculatePortfolioValuation(store.holdings, prices, store.numeraire, preferences.staleThresholdMinutes * 60_000),
     [store.holdings, store.numeraire, prices, preferences.staleThresholdMinutes],
   )
+
+  // Build ValuedHolding[] for PortfolioMovement from the valuation rows.
+  const valuedHoldings = useMemo<readonly ValuedHolding[]>(() => {
+    return valuation.rows.map((row) => {
+      const [baseAsset, quoteAsset] = row.holding.pair.split('/')
+      return {
+        id: row.holding.id,
+        assetPair: row.holding.pair,
+        amount: row.holding.quantity,
+        baseAsset: baseAsset ?? row.holding.pair,
+        quoteAsset: quoteAsset ?? 'USD',
+        price: row.rate,
+        value: row.value,
+        status: row.unavailableReason ? 'unavailable' : row.stale ? 'stale' : 'available',
+        sources: row.sourcePairs,
+      } satisfies ValuedHolding
+    })
+  }, [valuation.rows])
 
   const saveStore = async (next: PortfolioStore): Promise<boolean> => {
     if (savingRef.current) return false
@@ -320,6 +340,8 @@ export function Portfolio() {
           </ul>
         )}
       </section>
+
+      <PortfolioMovement holdings={valuedHoldings} />
     </div>
   )
 }
