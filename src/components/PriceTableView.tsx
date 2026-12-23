@@ -173,6 +173,8 @@ export const PriceTableView = memo(function PriceTableView({
     [items, activeSortKey, sortDir],
   )
 
+  // Virtualize whenever the list is long enough that mounting every row would
+  // hurt INP (500+ pairs). Short lists keep the plain, non-scrolling table.
   const isVirtual = sorted.length > VIRTUALIZE_THRESHOLD
 
   const rowVirtualizer = useVirtualizer({
