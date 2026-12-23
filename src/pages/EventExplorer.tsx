@@ -31,7 +31,6 @@ async function fetchOracleEvents(cursor?: string): Promise<{ events: OracleEvent
 
 export function EventExplorer() {
   const [events, setEvents] = useState<OracleEvent[]>([])
-  const [cursor, setCursor] = useState<string | undefined>()
   const [nextCursor, setNextCursor] = useState<string | undefined>()
   const [loading, setLoading] = useState(true)
   const [pairFilter, setPairFilter] = useState('')

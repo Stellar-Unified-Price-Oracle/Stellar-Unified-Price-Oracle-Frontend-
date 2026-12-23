@@ -43,7 +43,6 @@ export function useGovernancePermissions(targetNetwork?: OracleNetwork): UseGove
   let walletStatus: string = 'disconnected'
 
   try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
     const wallet = useWallet()
     walletAddress = wallet.address
     walletPassphrase = wallet.networkPassphrase

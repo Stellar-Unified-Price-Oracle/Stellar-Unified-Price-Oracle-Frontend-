@@ -48,7 +48,7 @@ interface DashboardProps {
   [key: string]: unknown;
 }
 
-const Dashboard: React.FC<DashboardProps> = (props) => {
+const Dashboard: React.FC<DashboardProps> = () => {
   const [onboarding, setOnboarding] = useState<OnboardingState>(loadOnboardingState);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react';
 import { withThemeByClassName } from '@storybook/addon-themes';
-import { userEvent, within } from '@storybook/test';
+import { userEvent } from '@storybook/test';
 import '../src/app/globals.css';
 
 const preview: Preview = {

@@ -1,4 +1,4 @@
-import { lazy, useEffect, useMemo, useRef, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { Layout } from './components/Layout'
@@ -8,12 +8,6 @@ import { DashboardSkeleton } from './components/Skeletons/DashboardSkeleton'
 import { PriceDetailSkeleton } from './components/PriceDetailSkeleton'
 import { ApiDocsSkeleton } from './components/Skeletons/ApiDocsSkeleton'
 import { NotFoundSkeleton } from './components/Skeletons/NotFoundSkeleton'
-// Developer-only; the ternary is statically replaced by Vite so the chunk is
-// dropped from production bundles unless VITE_ENABLE_KPI_INSIGHTS=true.
-const KpiInsights =
-  import.meta.env.DEV || import.meta.env.VITE_ENABLE_KPI_INSIGHTS === 'true'
-    ? lazy(() => import('./pages/KpiInsights'))
-    : null
 import { PriceProvider } from './context/PriceContext'
 import { CommandRegistryProvider } from './context/CommandRegistryContext'
 import { CommandPaletteProvider } from './context/CommandPaletteContext'
@@ -25,7 +19,6 @@ import { ErrorReporterProvider } from './context/ErrorReporterContext'
 import { WalletProvider } from './wallet/WalletContext'
 import { AuthProvider } from './auth/AuthContext'
 import { DeveloperAuthGate } from './auth/DeveloperAuthGate'
-import { AuthCallback } from './pages/AuthCallback'
 import { Inbox } from './pages/Inbox'
 import { useWebVitals } from './hooks/useWebVitals'
 import { useAccessibility } from './hooks/useAccessibility'
@@ -33,7 +26,6 @@ import { initAnalytics } from './hooks/useAnalytics'
 import { useAnalyticsRouting } from './utils/analyticsRouting'
 import { usePerformanceMonitor } from './hooks/usePerformanceMonitor'
 import { useInitApiVersion } from './hooks/useApiVersion'
-import { PerformanceOverlay } from './components/PerformanceOverlay'
 import { ApiVersionBanner } from './components/ApiVersionBanner'
 import { InstallPrompt } from './components/InstallPrompt'
 import { PwaUpdateBanner } from './components/PwaUpdateBanner'
@@ -46,7 +38,6 @@ import { Webhooks } from './pages/Webhooks'
 import { Moderation } from './pages/Moderation'
 import { Transparency } from './pages/Transparency'
 import { Roadmap } from './pages/Roadmap'
-import { DeveloperDashboard } from './pages/DeveloperDashboard'
 import { DeveloperInsights } from './components/DeveloperInsights'
 import {
   LazyApiDocs,

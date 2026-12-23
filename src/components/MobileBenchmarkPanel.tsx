@@ -1,4 +1,4 @@
-import { useState, useTransition, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import {
   type MobileBenchmarkSuiteSummary,
   type BenchmarkResult,
@@ -22,7 +22,6 @@ export function MobileBenchmarkPanel({
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState<string>('')
-  const [, startTransition] = useTransition()
 
   const handleRunBenchmarks = useCallback(() => {
     setIsRunning(true)

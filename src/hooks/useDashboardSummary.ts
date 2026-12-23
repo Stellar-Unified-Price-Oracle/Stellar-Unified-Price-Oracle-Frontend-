@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useTimeSeriesStore } from '../services/timeSeriesStore';
-import { usePriceProofVerification } from './usePriceProofVerification';
 import type { PriceProof } from '../types/priceProof';
+import { usePriceProofVerification } from './usePriceProofVerification';
 
 export interface FeedMover {
   source: string;
