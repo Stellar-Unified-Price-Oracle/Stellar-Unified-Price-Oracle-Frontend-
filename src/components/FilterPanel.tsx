@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FILTER_PARAM_KEYS, forgetFilters, isRememberingFilters, rememberFilters } from '../utils/dashboardFilterMemory'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 
-export const KNOWN_SOURCES = ['chainlink', 'redstone', 'band', 'reflector'] as const
+export const KNOWN_SOURCES = SOURCE_NAMES
 
 export interface FilterState {
   sources: string[]

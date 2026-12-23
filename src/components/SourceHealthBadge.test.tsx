@@ -16,6 +16,11 @@ describe('SourceHealthBadge', () => {
     expect(screen.getAllByText('Redstone').length).toBeGreaterThanOrEqual(1)
   })
 
+  it('renders DIA from the source registry', () => {
+    render(<SourceHealthBadge sources={['dia']} />)
+    expect(screen.getByText('DIA')).toBeInTheDocument()
+  })
+
   it('renders "No sources" when empty', () => {
     render(<SourceHealthBadge sources={[]} />)
     expect(screen.getByText('No sources')).toBeInTheDocument()

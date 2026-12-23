@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { PriceData } from '../types'
+import { SOURCE_NAMES, SOURCE_REGISTRY } from '../config/sourceRegistry'
 import { formatPrice } from '../utils/format'
 
 interface MarketStatProps {
@@ -178,12 +179,12 @@ export const LandingHero = memo(function LandingHero({ prices, loading = false, 
         {/* Oracle source badges */}
         <div className="flex flex-wrap items-center gap-2 mt-6 pt-6 border-t border-gray-800">
           <span className="text-xs text-gray-500">{t('landing.powered.label')}</span>
-          {['Chainlink', 'Redstone', 'Band', 'Reflector'].map((src) => (
+          {SOURCE_NAMES.map((source) => (
             <span
-              key={src}
+              key={source}
               className="px-2.5 py-1 text-xs font-medium rounded-lg bg-gray-800 border border-gray-700 text-gray-300"
             >
-              {src}
+              {SOURCE_REGISTRY[source].label}
             </span>
           ))}
         </div>

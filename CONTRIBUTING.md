@@ -18,6 +18,7 @@ to get set up, the workflow we use for changes, and the standards we hold code t
 9. [Documentation Requirements](#documentation-requirements)
 10. [PR Review Checklist](#pr-review-checklist)
 11. [Quarterly Major Dependency Upgrade Sweep](#quarterly-major-dependency-upgrade-sweep)
+12. [Adding an Oracle Source](#adding-an-oracle-source)
 
 ---
 
@@ -136,10 +137,10 @@ npm run test:e2e      # Playwright E2E (needs built dist/)
 
 ### Git hooks
 
-Husky runs a `pre-push` hook that executes `npm run build && npm run test:run`.
-The push is aborted if either fails. This ensures broken builds never reach the
-remote. Do not use `--no-verify` to bypass hooks unless you have a very good reason
-and have documented it in the PR.
+Husky's `pre-push` hook runs `npm run typecheck`, `npm run lint`, `npm run build`,
+and `npm run test:run` in sequence. The push is aborted if any check fails. Do not
+use `--no-verify` to bypass hooks unless you have a very good reason and have
+documented it in the PR.
 
 ---
 
@@ -304,9 +305,6 @@ pushing. The pre-push hook will catch remaining issues.
 - Add a changeset-style note in the PR description for user-visible changes.
 - Keep code comments meaningful — explain *why*, not *what*.
 
-6. **Update docs.** Document the new source in the relevant docs under `docs/`
-   (supported sources, endpoints, and any caveats).
-
 ## PR Review Checklist
 
 Before requesting review, confirm:
@@ -359,3 +357,32 @@ Tracking issue: `chore(deps): Q1 2025 major dependency upgrade sweep`.
 
 Owners are responsible for opening the upgrade PR for their package and linking it
 back to the quarterly tracking issue.
+
+---
+
+## Adding an Oracle Source
+
+Adding a source in the frontend only exposes source identifiers and metadata. The
+aggregator must separately support ingesting the provider and publishing its source
+ID in price responses.
+
+1. **Propose the provider first.** In the relevant issue thread, confirm the provider
+   has Stellar coverage, the exact source ID used by the aggregator, and whether a
+   feed is available on the target network. Confirm an upstream adapter exists or is
+   tracked before describing the source as production-ready.
+2. **Register metadata.** Add the lowercase source ID, display label, badge colors,
+   card colors, and health-dot color to `src/config/sourceRegistry.ts`. `SourceName`
+   and the source-name list are derived from this registry.
+3. **Use registry-backed consumers.** Health, source-coverage scoring, filters,
+   source badges, price cards, portfolio scenarios, default source priority, mock
+   price data, and source-based evaluation fixtures should use the registry rather
+   than maintaining another source list.
+4. **Cover attribution and health.** `attributeSources` groups by the API source ID.
+   Add tests proving a new ID appears in attribution output and source health when a
+   price reports it. Extend the registry-completeness test when adding a new
+   registry-backed consumer.
+5. **Update user-facing copy and docs.** Add the source tooltip translation and
+   update supported-source examples and operator notes. State any network or feed
+   deployment caveats; the frontend does not verify upstream deployment status.
+6. **Run the required checks.** Run typecheck, lint, build, and unit tests. Confirm
+   the new tests cover registry metadata, health, attribution, and mock source data.

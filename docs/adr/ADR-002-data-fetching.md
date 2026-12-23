@@ -8,7 +8,7 @@ Accepted
 
 The application requires real-time price data with specific constraints:
 
-1. **Multiple data sources** — Chainlink, Redstone, Band, Reflector (aggregated server-side)
+1. **Multiple data sources** — Chainlink, Redstone, Band, Reflector, DIA (aggregated server-side)
 2. **Real-time expectations** — Users expect millisecond-level latency, not second-level
 3. **Unreliable network** — WebSocket connections drop; need fallback to REST polling
 4. **High frequency** — Price updates can arrive 10+ times per second per pair

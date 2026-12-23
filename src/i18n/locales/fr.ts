@@ -1,5 +1,3 @@
-import type { DeepRecord, EnglishLocale } from './en'
-
 const fr = {
   nav: {
     home: 'Accueil',
@@ -471,9 +469,9 @@ const fr = {
         snoozed: 'La règle est en veille',
         priceUnavailable: 'Aucun tick de prix actuel disponible',
         stalePrice: 'Le tick de prix est obsolète ; en attente de données fraîches',
-        baselineReset: 'La base de pourcentage a été initialisée ; ce tick n'a pas été évalué',
-        cooldown: 'Condition remplie ; en attente d'expiration du délai',
-        conditionNotMet: 'Les conditions n'étaient pas remplies',
+        baselineReset: "La base de pourcentage a été initialisée ; ce tick n'a pas été évalué",
+        cooldown: "Condition remplie ; en attente d'expiration du délai",
+        conditionNotMet: "Les conditions n'étaient pas remplies",
         conditionMatched: 'Les conditions étaient remplies',
         thresholdCleared: 'La condition de seuil a été levée',
         notAvailable: 'Non disponible',
@@ -625,16 +623,16 @@ const fr = {
         'Les paquets de preuve exportés peuvent être validés de façon indépendante hors ligne ou via Soroban RPC sans faire confiance à ce frontend.',
       cliCommandLabel: 'Commande CLI Soroban',
       copyCliCommand: 'Copier la commande CLI',
-      step1Title: '1. Vérifier la transaction en chaîne et l'ancrage du ledger',
+      step1Title: "1. Vérifier la transaction en chaîne et l'ancrage du ledger",
       step1Detail:
-        'Vérifiez le hash de transaction et la séquence de ledger sur Stellar Horizon ou Soroban RPC pour vous assurer que l'état agrégé est finalisé en chaîne.',
+        "Vérifiez le hash de transaction et la séquence de ledger sur Stellar Horizon ou Soroban RPC pour vous assurer que l'état agrégé est finalisé en chaîne.",
       step2Title: '2. Interroger le contrat Soroban directement',
       step2Detail:
         'Exécutez la commande CLI Soroban pour interroger la méthode get_proof directement sur le contrat oracle déployé.',
       step3Title: '3. Vérifier les signatures cryptographiques Ed25519',
       step3Detail:
-        'Vérifiez l'engagement agrégé et la signature de chaque contribution de source individuelle par rapport aux clés publiques déclarées.',
-      step4Title: '4. Confirmer le consensus d'agrégation et la confiance',
+        "Vérifiez l'engagement agrégé et la signature de chaque contribution de source individuelle par rapport aux clés publiques déclarées.",
+      step4Title: "4. Confirmer le consensus d'agrégation et la confiance",
       step4Detail:
         'Validez que le prix agrégé publié représente la médiane déterministe et la pondération de confiance de toutes les sources oracle contributrices.',
     },
@@ -709,7 +707,7 @@ const fr = {
       resetDefaults: 'Rétablir les catégories par défaut',
       savedLocally: 'Enregistré localement',
       dntDetected: 'En-tête Do Not Track (DNT) détecté',
-      dntDetectedDesc: 'Votre navigateur a demandé à ne pas être suivi. Toute collecte d'analyses de produit est automatiquement désactivée.',
+      dntDetectedDesc: "Votre navigateur a demandé à ne pas être suivi. Toute collecte d'analyses de produit est automatiquement désactivée.",
     },
     language: {
       label: "Langue de l'interface",
@@ -760,7 +758,7 @@ const fr = {
       liveStatus: 'En direct · Tous les oracles actifs',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        "Prix d'actifs en temps réel agrégés depuis Chainlink, Redstone, Band et Reflector — diffusés vers votre application via REST & WebSocket.",
+        "Prix d'actifs en temps réel agrégés depuis Chainlink, Redstone, Band, Reflector et DIA — diffusés vers votre application via REST & WebSocket.",
       cta: 'Ouvrir le tableau de bord',
       ctaAriaLabel: "Ouvrir le tableau de bord de l'oracle de prix",
       apiDocs: 'Docs API',

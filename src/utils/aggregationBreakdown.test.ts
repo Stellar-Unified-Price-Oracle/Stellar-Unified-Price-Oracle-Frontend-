@@ -8,13 +8,14 @@ const mockPrice: PriceData = {
   price: 0.12,
   timestamp: 1_700_000_000_000,
   confidence: 0.95,
-  sources: ['chainlink', 'redstone', 'band'],
+  sources: ['chainlink', 'redstone', 'band', 'dia'],
 }
 
 describe('computeAggregationBreakdown', () => {
   it('returns one item per source', () => {
     const bd = computeAggregationBreakdown(mockPrice, 'weighted_mean')
-    expect(bd.sources.length).toBe(3)
+    expect(bd.sources.length).toBe(4)
+    expect(bd.sources.map(({ source }) => source)).toContain('dia')
   })
 
   it('weights sum to 1 for weighted_mean', () => {
@@ -61,7 +62,7 @@ describe('aggregationBreakdownToCsvRows', () => {
   it('returns one row per source', () => {
     const bd = computeAggregationBreakdown(mockPrice, 'weighted_mean')
     const { rows, headers } = aggregationBreakdownToCsvRows(bd)
-    expect(rows.length).toBe(3)
+    expect(rows.length).toBe(4)
     expect(headers).toContain('assetPair')
     expect(headers).toContain('mode')
     expect(headers).toContain('source')

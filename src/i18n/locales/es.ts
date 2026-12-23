@@ -755,7 +755,7 @@ const es = {
       liveStatus: 'En vivo · Todos los oráculos activos',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        'Precios de activos en tiempo real y agregados de Chainlink, Redstone, Band y Reflector — transmitidos a tu aplicación vía REST y WebSocket.',
+        'Precios de activos en tiempo real y agregados de Chainlink, Redstone, Band, Reflector y DIA — transmitidos a tu aplicación vía REST y WebSocket.',
       cta: 'Abrir Panel',
       ctaAriaLabel: 'Abrir el panel del oráculo de precios',
       apiDocs: 'Docs API',

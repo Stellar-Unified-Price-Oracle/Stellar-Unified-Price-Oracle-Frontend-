@@ -25,7 +25,7 @@
 (a card value ticks up).
 
 **Narration:**
-> "Every price is aggregated from Chainlink, Redstone, Band, and Reflector —
+> "Every price is aggregated from Chainlink, Redstone, Band, Reflector, and DIA —
 > streamed live over WebSocket, confirmed against REST, with a confidence score
 > for every value. No more wiring four incompatible feed providers."
 

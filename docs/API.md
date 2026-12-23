@@ -805,7 +805,7 @@ interface PriceData {
   price: number // Aggregated price
   timestamp: number // Unix timestamp (milliseconds)
   confidence: number // 0.0 (no confidence) to 1.0 (certain)
-  sources: string[] // ["chainlink", "redstone", "band", "reflector"]
+  sources: string[] // ["chainlink", "redstone", "band", "reflector", "dia"]
 }
 ```
 
@@ -1172,6 +1172,6 @@ For questions or issues:
 
 ---
 
-**Last Updated:** 2026-08-26  
-**API Version:** 1.0.0  
+**Last Updated:** 2026-08-26
+**API Version:** 1.0.0
 **Status:** Production Ready ✅

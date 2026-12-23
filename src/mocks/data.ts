@@ -2,9 +2,10 @@ import type { GovernanceProposal, PriceData, PriceHistoryResponse, PriceProof } 
 import { VALID_PAIRS } from '../types'
 import type { AggregationBreakdown, AggregationMode } from '../types/price'
 import type { OnChainPriceRecord, OracleNetwork } from '../types/onchain'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import { getContractRegistryEntry } from '../lib/contractRegistry'
 
-const SOURCES = ['chainlink', 'redstone', 'band', 'reflector'] as const
+const SOURCES = SOURCE_NAMES
 
 // Deterministic per-pair fixtures: prices/confidence/sources are fixed so the
 // mock build is stable across runs. Random values made E2E assertions and
@@ -24,7 +25,7 @@ const CONFIDENCE: Record<string, number> = {
 }
 
 const PAIR_SOURCES: Record<string, readonly string[]> = {
-  'XLM/USD': ['chainlink', 'redstone', 'band'],
+  'XLM/USD': ['chainlink', 'redstone', 'band', 'dia'],
   'BTC/USD': ['chainlink', 'redstone'],
   'ETH/USD': ['band', 'reflector'],
   'USDC/USD': ['chainlink'],
