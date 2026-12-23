@@ -1,8 +1,16 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
 import viteConfig from './vite.config'
 
+// vite.config.ts exports a callback (function form of defineConfig). We must
+// resolve it to a plain config object before merging, because mergeConfig does
+// not accept callbacks as either argument.
+const resolvedViteConfig =
+  typeof viteConfig === 'function'
+    ? (viteConfig as (env: { mode: string; command: string }) => object)({ mode: 'test', command: 'serve' })
+    : viteConfig
+
 export default mergeConfig(
-  viteConfig,
+  resolvedViteConfig,
   defineConfig({
     test: {
       globals: true,

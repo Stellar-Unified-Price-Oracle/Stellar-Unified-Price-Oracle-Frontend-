@@ -134,7 +134,6 @@
     "vitest-axe": "^0.1.0"
   },
   "overrides": {
-    "// TODO(2026-06-01): remove once upstream releases patched version": "",
     "cross-spawn": "^7.0.6",
     "ws": "^8.18.3",
     "follow-redirects": "^1.15.11",
