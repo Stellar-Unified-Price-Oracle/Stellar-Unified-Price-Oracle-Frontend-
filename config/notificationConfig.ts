@@ -27,7 +27,10 @@ export interface NotificationConfig {
 export type AlertConditionType =
   | 'price_threshold'
   | 'percent_change'
-  | 'source_divergence';
+  | 'source_divergence'
+  | 'change';
+
+export type ChangeDirection = 'up' | 'down' | 'both';
 
 export interface SourceDivergenceCondition {
   type: 'source_divergence';
@@ -37,16 +40,29 @@ export interface SourceDivergenceCondition {
   durationMinutes: number;
 }
 
+export interface ChangeCondition {
+  type: 'change';
+  /** Lookback window over which the percent change is measured, in minutes. */
+  windowMinutes: number;
+  /** Absolute percent change threshold (e.g. 5 = ±5%). */
+  thresholdPercent: number;
+  /** Direction of the change that triggers the alert. */
+  direction: ChangeDirection;
+}
+
 export interface AlertCondition {
   type: AlertConditionType;
   thresholdPercent?: number;
   durationMinutes?: number;
+  windowMinutes?: number;
+  direction?: ChangeDirection;
 }
 
 export const ALERT_CONDITION_LABELS: Record<AlertConditionType, string> = {
   price_threshold: 'Price threshold',
   percent_change: 'Percent change',
   source_divergence: 'Max pairwise divergence across sources',
+  change: 'Percent change over window',
 };
 
 export const notificationConfig: NotificationConfig = {
