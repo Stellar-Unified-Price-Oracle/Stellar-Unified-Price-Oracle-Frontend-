@@ -15,6 +15,8 @@ const NotificationChannelsModal: React.FC<NotificationChannelsModalProps> = ({
   webhookSecret,
 }) => {
   const [showSecret, setShowSecret] = useState(false);
+  const [divergenceThreshold, setDivergenceThreshold] = useState(5);
+  const [divergenceDuration, setDivergenceDuration] = useState(5);
 
   if (!isOpen) {
     return null;
@@ -47,6 +49,34 @@ const NotificationChannelsModal: React.FC<NotificationChannelsModalProps> = ({
               {showSecret ? 'Hide' : 'Show'}
             </button>
           )}
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="divergence-threshold">
+            Source disagreement threshold (%)
+          </label>
+          <input
+            id="divergence-threshold"
+            type="number"
+            min={0}
+            step={0.1}
+            value={divergenceThreshold}
+            onChange={(e) => setDivergenceThreshold(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="divergence-duration">
+            Source disagreement duration (minutes)
+          </label>
+          <input
+            id="divergence-duration"
+            type="number"
+            min={1}
+            step={1}
+            value={divergenceDuration}
+            onChange={(e) => setDivergenceDuration(Number(e.target.value))}
+          />
         </div>
 
         <div className="modal-actions">
