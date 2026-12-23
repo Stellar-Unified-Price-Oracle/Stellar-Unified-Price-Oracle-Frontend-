@@ -3,6 +3,8 @@ import type { PriceHistoryEntry } from '../types'
 import type { AggregationBreakdown } from '../types/price'
 import type { RasterizedChart } from './chartExport'
 import { getChartPalette, type ChartPalette } from './chartTheme'
+import { formatPrice } from './format'
+import { computePriceAverages } from './twapVwap'
 
 export interface ExportPriceHistoryPdfOptions {
   pair: string
@@ -108,6 +110,24 @@ export function exportPriceHistoryPdf({
   const sourcesColWidth = pageWidth - MARGIN - colX.sources
 
   fillPage(doc, palette)
+
+  // #1182 — TWAP/VWAP settlement reference summary at the top of the report.
+  const averages = computePriceAverages(history)
+  const averageLabel = (label: string, value: number | null): string =>
+    `${label}: ${value === null ? '—' : `$${formatPrice(value)}`}`
+  doc.setFontSize(8)
+  doc.setTextColor(...rgb(palette.muted))
+  doc.text(
+    [
+      averageLabel('TWAP 5m', averages.twap5m),
+      averageLabel('TWAP 1h', averages.twap1h),
+      averageLabel('TWAP 24h', averages.twap24h),
+      averageLabel('VWAP', averages.vwap),
+    ].join(' · '),
+    MARGIN,
+    6,
+  )
+
   drawTableHeader(doc, pair, colX, palette)
   let y = TABLE_TOP + ROW_HEIGHT + 2
   doc.setFontSize(8)

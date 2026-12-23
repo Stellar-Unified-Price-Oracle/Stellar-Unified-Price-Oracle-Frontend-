@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, afterEach } from 'vitest'
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { useOnChainComparison } from '../hooks/useOnChainComparison'
 import { useSdexPrice } from '../hooks/useSdexPrice'
@@ -12,6 +12,7 @@ vi.mock('../hooks/useAmmPoolPrice', () => ({ useAmmPoolPrice: vi.fn() }))
 const baseSdex = {
   sdexMid: null,
   sdexVwap: null,
+  volumeObservations: [],
   tradeCount: null,
   thinLiquidity: false,
   deviationPct: null,
@@ -31,10 +32,13 @@ const baseAmm = {
   error: null,
 } as const
 
-afterEach(() => {
-  cleanup()
+beforeEach(() => {
   vi.mocked(useSdexPrice).mockReturnValue(baseSdex)
   vi.mocked(useAmmPoolPrice).mockReturnValue(baseAmm)
+})
+
+afterEach(() => {
+  cleanup()
 })
 
 const registryEntry = {

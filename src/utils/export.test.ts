@@ -7,6 +7,7 @@ import {
   priceDataToJsonRows,
   priceDataToXlsx,
   historyToCsvRows,
+  historyToXlsx,
   downloadFile,
   exportFilename,
 } from './export'
@@ -65,6 +66,37 @@ describe('historyToCsvRows', () => {
     const history = [{ price: 100, timestamp: 0, confidence: 0.9, sources: ['redstone'] }]
     const { rows } = historyToCsvRows('ETH/USD', history)
     expect(rows[0].assetPair).toBe('ETH/USD')
+  })
+
+  it('includes TWAP and VWAP summary columns computed from history', () => {
+    const t0 = 1_700_000_000_000
+    const history = [
+      { price: 100, timestamp: t0, confidence: 0.9, sources: ['redstone'], volume: 1 },
+      { price: 200, timestamp: t0 + 2 * 60_000, confidence: 0.9, sources: ['redstone'], volume: 3 },
+    ]
+    const { rows, headers } = historyToCsvRows('ETH/USD', history)
+    expect(headers).toEqual(expect.arrayContaining(['twap5m', 'twap1h', 'twap24h', 'vwap']))
+    // History spans 2m ending at the second tick: 100 held throughout, VWAP weighted by volume.
+    expect(rows[0]).toMatchObject({ twap5m: 100, twap1h: 100, twap24h: 100, vwap: 175 })
+    expect(toCsv(rows, headers)).toContain('100,100,100,175')
+  })
+
+  it('leaves VWAP empty when no volume is available', () => {
+    const history = [{ price: 100, timestamp: 1_700_000_000_000, confidence: 0.9, sources: ['redstone'] }]
+    const { rows } = historyToCsvRows('ETH/USD', history)
+    expect(rows[0].vwap).toBeNull()
+    expect(toCsv(rows, ['vwap'])).toBe('vwap\n')
+  })
+})
+
+describe('historyToXlsx', () => {
+  it('includes TWAP and VWAP columns', () => {
+    const history = [{ price: 100, timestamp: 1_700_000_000_000, confidence: 0.9, sources: ['redstone'] }]
+    const decoded = new TextDecoder().decode(historyToXlsx('ETH/USD', history))
+    expect(decoded).toContain('TWAP 5m')
+    expect(decoded).toContain('TWAP 1h')
+    expect(decoded).toContain('TWAP 24h')
+    expect(decoded).toContain('VWAP')
   })
 })
 

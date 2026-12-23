@@ -10,6 +10,7 @@
  * flagged with a liquidity warning so the reader knows not to treat a single
  * trade as a reliable reference.
  */
+import type { VolumeObservation } from '../utils/twapVwap'
 import { useSwr } from './useSwr'
 
 /** Minimum number of trades in a bucket before we consider liquidity adequate. */
@@ -17,6 +18,9 @@ const MIN_TRADES_FOR_LIQUIDITY = 3
 
 /** Bucket duration used for aggregation: 1 hour in milliseconds. */
 const SDEX_RESOLUTION_MS = 3_600_000
+
+/** Number of 1-hour buckets fetched, covering a trailing 24h VWAP window. */
+const SDEX_BUCKET_COUNT = 24
 
 /** Re-fetch interval — same cadence as the on-chain comparison. */
 const SDEX_REFRESH_MS = 15_000
@@ -40,6 +44,8 @@ export interface SdexPriceResult {
   sdexMid: number | null
   /** Volume-weighted average price of the latest bucket. */
   sdexVwap: number | null
+  /** Volume-bearing SDEX buckets from the trailing 24h window, for VWAP. */
+  volumeObservations: VolumeObservation[]
   /** Number of trades in the bucket (liquidity signal). */
   tradeCount: number | null
   /** True when tradeCount < MIN_TRADES_FOR_LIQUIDITY — treat price with caution. */
@@ -86,13 +92,13 @@ function pairToHorizonAssets(pair: string): {
   return null
 }
 
-async function fetchSdexAggregation(pair: string, signal?: AbortSignal): Promise<TradeAggregationRecord | null> {
+async function fetchSdexAggregations(pair: string, signal?: AbortSignal): Promise<TradeAggregationRecord[]> {
   const assets = pairToHorizonAssets(pair)
-  if (!assets) return null
+  if (!assets) return []
 
   const horizon = horizonBaseUrl()
   const now = Date.now()
-  const startTime = now - SDEX_RESOLUTION_MS * 10 // last 10 buckets
+  const startTime = now - SDEX_RESOLUTION_MS * SDEX_BUCKET_COUNT
 
   const params = new URLSearchParams({
     base_asset_type: assets.baseType,
@@ -100,7 +106,7 @@ async function fetchSdexAggregation(pair: string, signal?: AbortSignal): Promise
     resolution: String(SDEX_RESOLUTION_MS),
     start_time: String(startTime),
     end_time: String(now),
-    limit: '10',
+    limit: String(SDEX_BUCKET_COUNT),
     order: 'desc',
   })
   if (assets.counterCode) params.set('counter_asset_code', assets.counterCode)
@@ -110,9 +116,7 @@ async function fetchSdexAggregation(pair: string, signal?: AbortSignal): Promise
   const res = await fetch(url, { signal })
   if (!res.ok) throw new Error(`Horizon /trade_aggregations returned ${res.status}`)
   const json = (await res.json()) as { _embedded?: { records?: TradeAggregationRecord[] } }
-  const records = json._embedded?.records ?? []
-  // Most-recent bucket with at least one trade
-  return records.find((r) => Number(r.trade_count) > 0) ?? null
+  return json._embedded?.records ?? []
 }
 
 /**
@@ -121,30 +125,59 @@ async function fetchSdexAggregation(pair: string, signal?: AbortSignal): Promise
  *
  * Returns `thinLiquidity: true` when the bucket had fewer than
  * {@link MIN_TRADES_FOR_LIQUIDITY} trades so callers can warn the user.
+ * `volumeObservations` exposes the trailing 24h of trade-aggregation buckets
+ * for volume-weighted average price (VWAP) computation.
  */
 export function useSdexPrice(pair: string, offChainPrice: number | undefined): SdexPriceResult {
   const swrKey = pair ? `sdex:${pair}` : ''
 
   const { data, loading, error } = useSwr(
     swrKey,
-    (signal) => fetchSdexAggregation(pair, signal),
+    (signal) => fetchSdexAggregations(pair, signal),
     { enabled: !!pair, refreshInterval: SDEX_REFRESH_MS, staleTime: 5_000, retryCount: 2 },
   )
 
-  if (!data) {
-    return { sdexMid: null, sdexVwap: null, tradeCount: null, thinLiquidity: false, deviationPct: null, loading, error }
+  const volumeObservations: VolumeObservation[] = []
+  for (const bucket of data ?? []) {
+    if (Number(bucket.trade_count) <= 0) continue
+    const volume = Number(bucket.base_volume)
+    const avg = Number(bucket.avg)
+    const timestamp = Number(bucket.timestamp)
+    if (!Number.isFinite(volume) || volume <= 0 || !Number.isFinite(avg) || avg <= 0) continue
+    volumeObservations.push({
+      price: avg,
+      volume,
+      timestamp: Number.isFinite(timestamp) ? timestamp : undefined,
+    })
   }
 
-  const open = parseFloat(data.open)
-  const close = parseFloat(data.close)
+  const empty: SdexPriceResult = {
+    sdexMid: null,
+    sdexVwap: null,
+    volumeObservations,
+    tradeCount: null,
+    thinLiquidity: false,
+    deviationPct: null,
+    loading,
+    error,
+  }
+
+  if (!data || data.length === 0) return empty
+
+  // Most-recent bucket with at least one trade
+  const latest = data.find((r) => Number(r.trade_count) > 0)
+  if (!latest) return empty
+
+  const open = parseFloat(latest.open)
+  const close = parseFloat(latest.close)
   const sdexMid = (open + close) / 2
-  const sdexVwap = parseFloat(data.avg)
-  const tradeCount = Number(data.trade_count)
+  const sdexVwap = parseFloat(latest.avg)
+  const tradeCount = Number(latest.trade_count)
   const thinLiquidity = tradeCount < MIN_TRADES_FOR_LIQUIDITY
   const deviationPct =
     offChainPrice !== undefined && sdexMid > 0
       ? ((offChainPrice - sdexMid) / sdexMid) * 100
       : null
 
-  return { sdexMid, sdexVwap, tradeCount, thinLiquidity, deviationPct, loading, error }
+  return { sdexMid, sdexVwap, volumeObservations, tradeCount, thinLiquidity, deviationPct, loading, error }
 }

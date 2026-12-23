@@ -1,5 +1,8 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
-import viteConfig from './vite.config'
+import viteConfigFn from './vite.config'
+
+// Vite 8's mergeConfig only accepts a resolved config object, not a UserConfigFn.
+const viteConfig = viteConfigFn({ mode: 'test', command: 'serve' })
 
 export default mergeConfig(
   viteConfig,
