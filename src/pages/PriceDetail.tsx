@@ -2,6 +2,13 @@ import { Suspense, useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSwr } from '../hooks/useSwr'
+import { ObservedSourceRange } from '../components/ObservedSourceRange'
+import { SourceTickProvenanceLink } from '../components/SourceTickProvenanceLink'
+import { ConfidenceChangeExplanation } from '../components/ConfidenceChangeExplanation'
+import { PairMovementEffectsPanel } from '../components/PairMovementEffectsPanel'
+import { getObservedSourceRange } from '../utils/uncertaintyBand'
+import { useReferenceDeviation } from '../hooks/useReferenceDeviation'
+import { buildExcludedSourceAnnotations } from '../utils/qualityIncidents'
 import { usePriceHistory } from '../hooks/usePriceHistory'
 import { fetchPrice } from '../api/rest'
 import { PriceDetailSkeleton } from '../components/PriceDetailSkeleton'
@@ -151,10 +158,16 @@ export function PriceDetail() {
   })
 
   // Benchmark pair history — fetched only when a benchmark pair is selected
-  const { history: benchmarkHistory, loading: benchmarkHistoryLoading } = usePriceHistory(benchmarkPair, {
+  const { history: benchmarkHistory, loading: benchmarkHistoryLoading, error: benchmarkHistoryError } = usePriceHistory(benchmarkPair, {
     pageSize: preferences.chartHistoryPageSize,
     refreshInterval: preferences.refreshInterval,
   })
+
+  // Reference benchmark deviation for the off-chain vs independent-source comparison (#664)
+  const reference = useReferenceDeviation({ pair: decodedPair || undefined })
+
+  // Quality annotations derived from price history (excluded-source incidents)
+  const qualityAnnotations = buildExcludedSourceAnnotations(history)
 
   const loading = priceLoading || (historyLoading && history.length === 0)
   const showEmptyState = !loading && !priceError && !price

@@ -1,6 +1,6 @@
 import { lazy, useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { RouteSuspense } from './components/Skeletons/RouteSuspense'
@@ -221,6 +221,18 @@ export function AppContent(): ReactElement {
                 </RouteSuspense>
               }
             />
+            {KpiInsights ? (
+              <Route
+                path="/kpi"
+                element={
+                  <RouteSuspense fallback={<DashboardSkeleton />}>
+                    <KpiInsights />
+                  </RouteSuspense>
+                }
+              />
+            ) : (
+              <Route path="/kpi" element={<Navigate to="/" replace />} />
+            )}
             <Route
               path="*"
               element={

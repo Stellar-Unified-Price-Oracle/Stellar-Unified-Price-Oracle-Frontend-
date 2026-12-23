@@ -1,3 +1,5 @@
+import type en from './en'
+
 const es = {
   nav: {
     home: 'Inicio',
@@ -267,6 +269,10 @@ const es = {
       title: 'Notificar en retest',
       description: 'También se dispara si el precio vuelve a entrar en este nivel superado después de salir de él.',
     },
+    recovery: {
+      title: 'Notificar cuando la condición se elimina',
+      description: 'Envía un aviso de recuperación por los mismos canales habilitados cuando la regla deja de coincidir.',
+    },
     lifecycle: {
       title: 'Ciclo de vida de la regla',
       expiryLabel: 'Fecha de vencimiento (opcional)',
@@ -441,6 +447,35 @@ const es = {
       count_one: '{{count}} alerta disparada',
       count_other: '{{count}} alertas disparadas',
       priceAt: 'Precio: ${{price}}',
+      tickEvidence: 'Mostrar evidencia de tick exacta',
+      tickTime: 'Hora del tick',
+      tickConfidence: 'Confianza',
+      tickSources: 'Fuentes contribuyentes',
+      sourcePrices: 'Precios de tick por fuente',
+      tickUnavailable: 'No proporcionado por el feed de precios',
+      evaluationTimeline: 'Cronología de evaluación de regla ({{count}})',
+      evaluationTimelineLabel: 'Evaluaciones recientes de reglas',
+      noEvaluations: 'No hay eventos de evaluación aún. Esperando verificación de regla.',
+      conditionResult: '{{field}} {{operator}} {{expected}}; observado {{actual}} — {{result}}',
+      matched: 'coincide',
+      notMatched: 'no coincide',
+      fields: {
+        price: 'Precio',
+        percentageChange: 'Cambio porcentual',
+        schedule: 'Programación',
+      },
+      evaluationReasons: {
+        inactive: 'La regla está inactiva',
+        snoozed: 'La regla está silenciada',
+        priceUnavailable: 'No hay tick de precio actual disponible',
+        stalePrice: 'El tick de precio está desactualizado; esperando datos frescos',
+        baselineReset: 'La base porcentual fue inicializada; este tick no fue evaluado',
+        cooldown: 'Condición coincide; esperando que expire el tiempo de espera',
+        conditionNotMet: 'Las condiciones no se cumplieron',
+        conditionMatched: 'Las condiciones se cumplieron',
+        thresholdCleared: 'La condición de umbral se eliminó',
+        notAvailable: 'No disponible',
+      },
     },
     escalation: {
       label: 'Escalado:',
@@ -576,6 +611,28 @@ const es = {
       copyProofPayload: 'Copiar carga útil de la prueba',
       copied: 'Copiado al portapapeles',
       copyFailed: 'Error al copiar al portapapeles',
+      downloadProof: 'Descargar prueba (JSON)',
+      downloadSuccess: 'Paquete de prueba descargado',
+      downloadError: 'Error al descargar el paquete de prueba',
+      guideToggleShow: 'Cómo verificar esta prueba de forma independiente',
+      guideToggleHide: 'Ocultar guía de verificación independiente',
+      guideTitle: 'Guía de verificación de prueba independiente',
+      guideDescription:
+        'Los paquetes de prueba exportados se pueden validar de forma independiente sin conexión o mediante Soroban RPC sin confiar en este frontend.',
+      cliCommandLabel: 'Comando CLI de Soroban',
+      copyCliCommand: 'Copiar comando CLI',
+      step1Title: '1. Verificar transacción en cadena y anclaje del ledger',
+      step1Detail:
+        'Verifica el hash de transacción y la secuencia del ledger en Stellar Horizon o Soroban RPC para asegurarte de que el estado agregado está finalizado en cadena.',
+      step2Title: '2. Consultar el contrato Soroban directamente',
+      step2Detail:
+        'Ejecuta el comando CLI de Soroban para consultar el método get_proof directamente contra el contrato oracle desplegado.',
+      step3Title: '3. Verificar firmas criptográficas Ed25519',
+      step3Detail:
+        'Verifica el compromiso agregado y la firma de cada contribución de fuente individual contra las claves públicas reportadas.',
+      step4Title: '4. Confirmar consenso de agregación y confianza',
+      step4Detail:
+        'Valida que el precio agregado publicado representa la mediana determinista y la ponderación de confianza de todas las fuentes oracle contribuyentes.',
     },
   },
 
@@ -641,6 +698,14 @@ const es = {
     privacy: {
       enableAnalytics: 'Habilitar análisis',
       enableAnalyticsDesc: 'Permitir análisis centrados en privacidad para el uso de funciones (se puede cancelar).',
+      granularHeading: 'Categorías de datos detalladas',
+      granularSubheading: 'Elige qué categorías de telemetría no identificables están permitidas.',
+      optInAll: 'Todas',
+      optOutAll: 'Ninguna',
+      resetDefaults: 'Restablecer categorías a los valores predeterminados',
+      savedLocally: 'Guardado localmente',
+      dntDetected: 'Encabezado No Rastrear (DNT) detectado',
+      dntDetectedDesc: 'Tu navegador solicitó no ser rastreado. Toda recopilación de análisis de producto está desactivada automáticamente.',
     },
     language: {
       label: 'Idioma de la interfaz',
@@ -794,6 +859,6 @@ const es = {
       toggle: 'Alternar tema claro/oscuro',
     },
   },
-} as const
+} satisfies typeof en
 
 export default es
