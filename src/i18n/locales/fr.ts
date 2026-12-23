@@ -1,4 +1,4 @@
-import type en from './en'
+import type { DeepRecord, EnglishLocale } from './en'
 
 const fr = {
   nav: {
