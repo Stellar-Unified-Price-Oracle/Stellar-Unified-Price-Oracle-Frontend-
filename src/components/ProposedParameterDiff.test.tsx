@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { ProposedParameterDiff } from './ProposedParameterDiff'
 import type { ProposedParameterChange } from '../types/governance'
+import { ProposedParameterDiff } from './ProposedParameterDiff'
 
 const sampleChanges: ProposedParameterChange[] = [
   {

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { circuitBreaker } from '../api/circuitBreaker'
 import { AnchorStore, pinnedRead } from './chainTip'
 import { RpcProviderPool } from './rpcFailover'
-import { circuitBreaker } from '../api/circuitBreaker'
 
 const mem = () => {
   const m = new Map<string, string>()

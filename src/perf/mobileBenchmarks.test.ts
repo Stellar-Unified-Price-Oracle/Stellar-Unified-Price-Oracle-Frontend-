@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { TIER_2_MOBILE_REFERENCE, MOBILE_BENCHMARK_BUDGETS } from '../types/mobileBenchmarks'
 import {
   calculatePercentile,
   evaluateBenchmarkStatus,
@@ -15,7 +16,6 @@ import {
   runAllMobileBenchmarks,
   benchmarkSummaryToJson,
 } from './mobileBenchmarks'
-import { TIER_2_MOBILE_REFERENCE, MOBILE_BENCHMARK_BUDGETS } from '../types/mobileBenchmarks'
 
 describe('mobileBenchmarks harness (#862)', () => {
   describe('synthetic data generators', () => {

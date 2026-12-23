@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { DeveloperAuthGate } from './DeveloperAuthGate';
 import type { AuthContextValue } from '../../auth/AuthContext';
+import { DeveloperAuthGate } from './DeveloperAuthGate';
 
-const mockUseAuth = vi.fn<[], AuthContextValue>();
+const mockUseAuth = vi.fn<() => AuthContextValue>();
 
 vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => mockUseAuth(),
@@ -14,7 +14,7 @@ function buildAuthValue(overrides: Partial<AuthContextValue> = {}): AuthContextV
     user: null,
     scopes: [],
     isLoading: false,
-    isAuthenticated: false,
+    status: 'unauthenticated',
     signIn: vi.fn(),
     signOut: vi.fn(),
     ...overrides,
@@ -35,7 +35,7 @@ describe('DeveloperAuthGate', () => {
           scopes: ['read:profile'],
         } as AuthContextValue['user'],
         scopes: ['read:profile'],
-        isAuthenticated: true,
+        status: 'authenticated',
       }),
     );
 
@@ -57,7 +57,7 @@ describe('DeveloperAuthGate', () => {
           scopes: ['developer:admin'],
         } as AuthContextValue['user'],
         scopes: ['developer:admin'],
-        isAuthenticated: true,
+        status: 'authenticated',
       }),
     );
 

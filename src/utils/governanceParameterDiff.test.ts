@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import type { ProposedParameterChange } from '../types/governance'
 import {
   computeParameterDelta,
   formatDiffValue,
@@ -6,7 +7,6 @@ import {
   hasParameterChanges,
   groupParameterChangesByCategory,
 } from './governanceParameterDiff'
-import type { ProposedParameterChange } from '../types/governance'
 
 describe('governanceParameterDiff utils', () => {
   describe('computeParameterDelta', () => {

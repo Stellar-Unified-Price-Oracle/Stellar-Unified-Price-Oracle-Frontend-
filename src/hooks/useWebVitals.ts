@@ -3,8 +3,8 @@ import { onLCP, onFID, onCLS, onINP, onFCP, onTTFB } from 'web-vitals'
 import type { Metric } from 'web-vitals'
 import { config } from '../config'
 import { recordPerfMark } from '../utils/performanceMonitor'
-import { trackEvent } from './useAnalytics'
 import { recordFieldVital } from '../utils/fieldVitals'
+import { trackEvent } from './useAnalytics'
 
 interface WebVitalReport {
   name: string

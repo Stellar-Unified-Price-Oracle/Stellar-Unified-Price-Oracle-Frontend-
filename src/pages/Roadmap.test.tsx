@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
-import { Roadmap } from './Roadmap'
 import * as restApi from '../api/rest'
 import { clearSwrCache } from '../hooks/useSwr'
 import type { RoadmapItem } from '../types/roadmap'
+import { Roadmap } from './Roadmap'
 
 afterEach(cleanup)
 

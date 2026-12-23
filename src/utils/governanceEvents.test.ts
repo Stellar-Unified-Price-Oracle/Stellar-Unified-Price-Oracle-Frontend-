@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import type { GovernanceEvent } from '../types/governanceEvents'
 import {
   generateStableEventId,
   filterGovernanceEvents,
@@ -8,7 +9,6 @@ import {
   EVENT_TYPE_LABELS,
   GOVERNANCE_EVENT_CSV_HEADERS,
 } from './governanceEvents'
-import type { GovernanceEvent } from '../types/governanceEvents'
 
 const mockEvents: GovernanceEvent[] = [
   {
