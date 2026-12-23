@@ -78,6 +78,8 @@ export const STORAGE_KEYS = {
   activeNetwork: 'active-network',
   /** Onboarding tour progress (#701): last step reached + completed/dismissed flag. No PII. */
   onboardingTour: 'onboarding-tour',
+  /** Getting-started checklist checkpoints (#1022): step flags + dismissal. No PII. */
+  onboardingChecklist: 'onboarding-checklist',
   /** First-comparison guide checkpoints (#816): which steps are done and whether it was dismissed. No PII. */
   firstComparisonGuide: 'first-comparison-guide',
   /** Community moderation reports + decisions (#699). Reporter identity is never stored. */
@@ -96,7 +98,7 @@ export const STORAGE_KEYS = {
   chartIndicators: 'supo:chart-indicators',
   /** Recent pair-search history (PairSearchBar). Pair symbols, no PII. */
   pairSearchRecent: 'pairSearchRecent',
-  /** Keyboard-shortcut rebinding map (ShortcutHelp). No PII. */
+  /** Keyboard-shortcut rebinding map (KeyboardShortcutHelp + utils/shortcutBindings). No PII. */
   keyboardShortcuts: 'preferences.keyboardShortcuts',
   /** `'1'` when the developer perf overlay is hidden (PerformanceOverlay). No PII. */
   perfOverlayHidden: 'perf_overlay_hidden',
@@ -503,6 +505,7 @@ export const STORAGE_INVENTORY = Object.freeze({
     { key: STORAGE_KEYS.recentLanguages, description: 'Recently-used UI language codes, newest first. No PII.' },
     { key: STORAGE_KEYS.activeNetwork, description: 'Developer-selected Stellar network. No PII.' },
     { key: STORAGE_KEYS.onboardingTour, description: 'Onboarding tour progress. No PII.' },
+    { key: STORAGE_KEYS.onboardingChecklist, description: 'Getting-started checklist checkpoints (#1022). No PII.' },
     { key: STORAGE_KEYS.firstComparisonGuide, description: 'First-comparison guide checkpoints. No PII.' },
     { key: STORAGE_KEYS.moderationReports, description: 'Community moderation reports + decisions. Reporter identity never stored — No PII.' },
     { key: STORAGE_KEYS.transparencyArchive, description: 'Dated transparency report snapshots. Aggregates only, No PII.' },

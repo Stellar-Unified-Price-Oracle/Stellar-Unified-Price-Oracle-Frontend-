@@ -2,6 +2,13 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { useNavigate } from 'react-router-dom'
 import { useKeyboardShortcuts, type ShortcutDefinition } from '../hooks/useKeyboardShortcuts'
 import { KeyboardShortcutHelp } from '../components/KeyboardShortcutHelp'
+import {
+  loadShortcutBindings,
+  normalizeShortcutKeys,
+  resolveShortcutKeys,
+  saveShortcutBindings,
+  type ShortcutBindings,
+} from '../utils/shortcutBindings'
 
 interface KeyboardShortcutsContextValue {
   /** Whether the shortcut help overlay is open */
@@ -29,6 +36,8 @@ export function useKeyboardShortcutsContext(): KeyboardShortcutsContextValue {
 export function KeyboardShortcutsProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [helpOpen, setHelpOpen] = useState(false)
+  // Custom bindings (#1151): loaded once, persisted on every accepted rebind.
+  const [bindings, setBindings] = useState<ShortcutBindings>(() => loadShortcutBindings())
 
   const openHelp = useCallback(() => setHelpOpen(true), [])
   const closeHelp = useCallback(() => setHelpOpen(false), [])
@@ -37,12 +46,14 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
     () => [
       // ── Navigation ──────────────────────────────────────────────────
       {
+        id: 'go-dashboard',
         keys: 'g d',
         description: 'Go to Dashboard',
         category: 'Navigation',
         handler: () => navigate('/dashboard'),
       },
       {
+        id: 'go-api-docs',
         keys: 'g a',
         description: 'Go to API Docs',
         category: 'Navigation',
@@ -51,6 +62,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
 
       // ── Search / Focus ───────────────────────────────────────────────
       {
+        id: 'focus-search',
         keys: '/',
         description: 'Focus search bar',
         category: 'Search',
@@ -65,6 +77,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
         },
       },
       {
+        id: 'clear-focus',
         keys: 'Escape',
         description: 'Clear focus / close modals',
         category: 'Search',
@@ -79,6 +92,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
 
       // ── View toggles ─────────────────────────────────────────────────
       {
+        id: 'view-cards',
         keys: 'v c',
         description: 'Switch to Card view',
         category: 'View',
@@ -88,6 +102,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
         },
       },
       {
+        id: 'view-table',
         keys: 'v t',
         description: 'Switch to Table view',
         category: 'View',
@@ -99,6 +114,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
 
       // ── Panels ───────────────────────────────────────────────────────
       {
+        id: 'toggle-alerts',
         keys: 'a',
         description: 'Toggle alerts panel',
         category: 'Panels',
@@ -108,6 +124,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
         },
       },
       {
+        id: 'toggle-filters',
         keys: 'f',
         description: 'Toggle filter panel',
         category: 'Panels',
@@ -123,6 +140,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
         // shiftKey=true, synthetic presses (e.g. Playwright's
         // keyboard.press('?')) without. The matcher tolerates either, and
         // registering with shift keeps the help overlay showing Shift+? keycaps.
+        id: 'toggle-shortcut-help',
         keys: 'shift+?',
         description: 'Show keyboard shortcut help',
         category: 'Help',
@@ -132,7 +150,36 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
     [navigate],
   )
 
-  useKeyboardShortcuts(shortcuts)
+  useKeyboardShortcuts(shortcuts, bindings)
+
+  /**
+   * Accepts a rebind unless the combination already resolves to another
+   * shortcut. Rejections surface as a message in the help overlay rather than
+   * silently overwriting the earlier binding.
+   */
+  const rebindShortcut = useCallback(
+    (id: string, keys: string) => {
+      const normalized = normalizeShortcutKeys(keys)
+      if (!normalized) return false
+      const conflict = shortcuts.some(
+        (s) =>
+          s.id !== undefined &&
+          s.id !== id &&
+          normalizeShortcutKeys(resolveShortcutKeys(s.id, s.keys, bindings)) === normalized,
+      )
+      if (conflict) return false
+      const next = { ...bindings, [id]: normalized }
+      setBindings(next)
+      saveShortcutBindings(next)
+      return true
+    },
+    [bindings, shortcuts],
+  )
+
+  const resetShortcutBindings = useCallback(() => {
+    setBindings({})
+    saveShortcutBindings({})
+  }, [])
 
   const value = useMemo<KeyboardShortcutsContextValue>(
     () => ({ helpOpen, openHelp, closeHelp, shortcuts }),
@@ -142,7 +189,15 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
   return (
     <KeyboardShortcutsContext.Provider value={value}>
       {children}
-      {helpOpen && <KeyboardShortcutHelp shortcuts={shortcuts} onClose={closeHelp} />}
+      {helpOpen && (
+        <KeyboardShortcutHelp
+          shortcuts={shortcuts}
+          onClose={closeHelp}
+          bindings={bindings}
+          onRebind={rebindShortcut}
+          onReset={resetShortcutBindings}
+        />
+      )}
     </KeyboardShortcutsContext.Provider>
   )
 }

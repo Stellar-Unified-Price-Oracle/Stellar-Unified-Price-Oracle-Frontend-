@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { config } from '../config'
 import { getAcceptVersionHeader } from '../api/version'
 import { useApiVersion } from '../hooks/useApiVersion'
+import { markOnboardingStepDone, readOnboardingChecklist } from '../utils/onboardingChecklist'
 import { METRIC_HELP_TOPICS, type MetricHelpTopic } from '../data/metricHelp'
 import {
   getContractAddress,
@@ -767,6 +768,11 @@ export function ApiDocs() {
   const apiInfo = useApiVersion()
   const [network, setNetwork] = useState<OracleNetwork>(resolveNetwork)
   useEffect(() => onNetworkChange(setNetwork), [])
+  // Real-action checkpoint (#1150): visiting the docs ticks the checklist off once.
+  useEffect(() => {
+    const progress = readOnboardingChecklist()
+    if (!progress.openApiDocs) markOnboardingStepDone(progress, 'open-api-docs')
+  }, [])
   const context = buildSnippetContext(network, apiInfo?.serverVersion || null)
   // Mock mode uses same-origin requests (empty apiUrl), so the checklist falls back to the page origin.
   const checklistBaseUrl = config.apiUrl.replace(/\/api$/, '') || window.location.origin
