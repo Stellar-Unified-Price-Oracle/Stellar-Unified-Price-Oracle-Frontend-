@@ -1,3 +1,11 @@
+/**
+ * Recursively widens literal string types to `string` so that other locales
+ * can be checked for key parity against the English bundle.
+ */
+export type DeepRecord<T> = {
+  [K in keyof T]: T[K] extends string ? string : DeepRecord<T[K]>
+}
+
 const en = {
   // ── Layout ──────────────────────────────────────────────────────────────
   nav: {
@@ -888,5 +896,7 @@ const en = {
     },
   },
 } as const
+
+export type EnglishLocale = typeof en
 
 export default en

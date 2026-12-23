@@ -50,6 +50,12 @@ jobs:
       - name: Subresource Integrity check
         run: node scripts/check-sri.js
 
+      # Fail CI when a tracked text file still carries a truncation or
+      # placeholder marker (`truncated ... chars`, `... rest of file`,
+      # `// existing code here`) left behind by a clipped tool output (#1167).
+      - name: Truncation / placeholder marker check
+        run: node scripts/check-truncation-markers.mjs
+
       # ── Asset pipeline (#681) ─────────────────────────────────────────────
       # Generate modern formats (AVIF/WebP) and responsive variants for every
       # source image, then enforce the per-asset budgets declared in
