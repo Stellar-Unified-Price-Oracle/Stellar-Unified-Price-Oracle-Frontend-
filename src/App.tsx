@@ -225,6 +225,10 @@ export function AppContent(): ReactElement {
               <Route path="/kpi" element={<Navigate to="/" replace />} />
             )}
             <Route
+              path="/auth/callback"
+              element={<AuthCallback />}
+            />
+            <Route
               path="*"
               element={
                 <RouteSuspense fallback={<NotFoundSkeleton />}>

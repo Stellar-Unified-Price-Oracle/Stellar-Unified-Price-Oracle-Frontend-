@@ -61,9 +61,11 @@ export function isAuthorized(user: AuthUser | null, route: string): boolean {
   return granted.includes(required)
 }
 
-interface AuthContextValue {
+export interface AuthContextValue {
   status: AuthStatus
   user: AuthUser | null
+  /** Scopes granted to the current user; empty array when unauthenticated. */
+  scopes: string[]
   error: string | null
   /**
    * True when the server ended the session while the user was signed in, so
@@ -224,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     status,
     user,
+    scopes: user?.scopes ?? [],
     error,
     sessionExpired,
     dismissSessionExpired,
@@ -241,4 +244,13 @@ export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within an AuthProvider')
   return ctx
+}
+
+/**
+ * Returns the auth context value, or null when rendered outside an AuthProvider.
+ * Use this in components that must work without a provider (e.g. SessionExpiredBanner
+ * in Storybook or test harnesses).
+ */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext)
 }

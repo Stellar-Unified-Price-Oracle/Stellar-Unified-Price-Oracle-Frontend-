@@ -1,7 +1,7 @@
 import { type ReactElement, type ReactNode } from 'react'
 import { useAuth } from './AuthContext'
 import { LoginButtons } from './LoginButtons'
-import { isAuthorized, requiredScopeFor, type GatedRoute } from './authz'
+import { requiredScopeFor, type GatedRoute } from './authz'
 
 /**
  * Gates a developer feature (API keys, webhooks, …) behind a verified SSO
@@ -23,7 +23,7 @@ export function DeveloperAuthGate({
   feature?: string
   route: GatedRoute
 }): ReactElement {
-  const { status, scopes } = useAuth()
+  const { status, isAuthorized } = useAuth()
 
   if (status === 'loading') {
     return <div className="py-6 text-center text-sm text-gray-500">Checking session…</div>
@@ -42,7 +42,7 @@ export function DeveloperAuthGate({
 
   const requiredScope = requiredScopeFor(route)
   // Fail closed: a route without a scope entry is never authorized.
-  if (!requiredScope || !isAuthorized(scopes, route)) {
+  if (!requiredScope || !isAuthorized(route)) {
     return (
       <div className="flex flex-col items-center gap-4 py-6 text-center">
         <p className="text-sm text-gray-400 max-w-xs">

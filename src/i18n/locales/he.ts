@@ -682,6 +682,73 @@ const he = {
       toggle: 'החלף בין בהיר לכהה',
     },
   },
+
+  // ── Metric help tooltips ──────────────────────────────────────────────────
+  metricHelp: {
+    docsTitle: 'הבנת מדדי המחיר',
+    helpFor: 'עזרה: {{topic}}',
+    readDocs: 'קרא את מדריך המדדים',
+    topics: {
+      confidence: {
+        title: 'ביטחון',
+        description:
+          'ציון בין 0 ל-1 המתאר עד כמה מקורות ה-Oracle הזמינים מסכימים. 0.95 פירושו ביטחון של 95%; זו אינה הסתברות לנכונות המחיר.',
+      },
+      divergence: {
+        title: 'סטייה',
+        description:
+          'ההפרש האחוזי בין הצבירה מחוץ לרשת לבין ערך ה-Oracle העדכני ביותר ברשת. פערים גדולים עשויים להצביע על עיכוב בפרסום או חילוקי דעות בין המקורות.',
+      },
+      staleness: {
+        title: 'רעננות הנתונים',
+        description:
+          'הזמן שעבר מאז דווח המחיר. נתונים ישנים עשויים שלא לשקף את תנאי השוק הנוכחיים; ספף הרעננות המוגדר מסמן מתי הם ישנים.',
+      },
+      weights: {
+        title: 'משקלי צבירה',
+        description:
+          'החלק שכל מקור Oracle פעיל תורם לצבירה המשוקללת. המשקלים הפעילים מסתכמים ב-100%; מקורות מוחרגים אינם תורמים דבר.',
+      },
+    },
+  },
+
+  // ── PWA banners ───────────────────────────────────────────────────────────
+  pwa: {
+    installTitle: 'התקן את Stellar Oracle',
+    installDetail: 'שמור את מחירי ה-Oracle בהישג יד בהקשה אחת, עם shell האפליקציה הזמין גם ללא אינטרנט.',
+    installAction: 'התקן',
+    installing: 'פותח…',
+    installDismiss: 'לא עכשיו',
+    installError: 'לא ניתן היה לפתוח את בקשת ההתקנה. תוכל להתקין את האפליקציה מתפריט הדפדפן.',
+    updateTitle: 'עדכון זמין',
+    updateVersion: 'גרסה {{version}}',
+    updateNotes: 'כולל את התיקונים והשיפורים האחרונים.',
+    updateAction: 'טען מחדש לעדכון',
+    updating: 'מחיל…',
+    updateDismiss: 'מאוחר יותר',
+    offlineReady: 'shell האפליקציה נשמר במטמון לגישה ללא אינטרנט. מחירים חיים עדיין דורשים חיבור.',
+    errorTitle: 'תמיכה ללא אינטרנט או עדכון אינם זמינים',
+    errorDetail: 'האפליקציה הנוכחית זמינה באינטרנט; שינוי Service Worker המבוקש לא הוחל.',
+    dismissError: 'סגור',
+  },
+
+  // ── Wallet ────────────────────────────────────────────────────────────────
+  wallet: {
+    connect: 'חבר ארנק',
+    connecting: 'מתחבר…',
+    disconnect: 'נתק',
+    installFreighter: 'התקן Freighter',
+    network: 'רשת',
+    address: 'כתובת',
+    balance: 'יתרה',
+    balanceUnfunded: 'לא ממומן',
+    ariaConnected: 'ארנק מחובר: {{address}}',
+    gate: {
+      title: 'נדרש ארנק',
+      description:
+        'חבר ארנק Stellar כדי להשתמש בתכונות על-שרשרת כמו פריסה ופרסום בחוזה ה-Oracle.',
+    },
+  },
 } as const
 
 export default he
