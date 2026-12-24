@@ -750,7 +750,7 @@ const ja = {
       liveStatus: 'ライブ · 全オラクル稼働中',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        'Chainlink、Redstone、Band、Reflectorから集計されたリアルタイム資産価格 — REST・WebSocket経由でアプリに直接配信。',
+        'Chainlink、Redstone、Band、Reflector、DIAから集計されたリアルタイム資産価格 — REST・WebSocket経由でアプリに直接配信。',
       cta: 'ダッシュボードを開く',
       ctaAriaLabel: '価格オラクルダッシュボードを開く',
       apiDocs: 'APIドキュメント',

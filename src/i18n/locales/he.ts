@@ -596,7 +596,7 @@ const he = {
       liveStatus: 'חי · כל ה-Oracles פעילים',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        'מחירי נכסים מצטברים בזמן אמת מ-Chainlink, Redstone, Band ו-Reflector — מוזרמים ישירות לאפליקציה שלך דרך REST ו-WebSocket.',
+        'מחירי נכסים מצטברים בזמן אמת מ-Chainlink, Redstone, Band, Reflector ו-DIA — מוזרמים ישירות לאפליקציה שלך דרך REST ו-WebSocket.',
       cta: 'פתח לוח בקרה',
       ctaAriaLabel: 'פתח את לוח בקרת Oracle המחירים',
       apiDocs: 'תיעוד API',

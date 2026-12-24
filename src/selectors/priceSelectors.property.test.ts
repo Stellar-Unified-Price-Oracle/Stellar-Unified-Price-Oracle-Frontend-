@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import fc from 'fast-check'
 import type { PriceData } from '../types'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import { selectSortedPrices, selectAverageConfidence, selectTopMovers, selectStaleAssets } from './priceSelectors'
 import { createSelector } from './createSelector'
 
@@ -9,6 +10,7 @@ import { createSelector } from './createSelector'
 // ---------------------------------------------------------------------------
 
 const NOW = 1_800_000_000_000
+const sourceArbitrary = fc.integer({ min: 0, max: SOURCE_NAMES.length - 1 }).map((index) => SOURCE_NAMES[index] ?? SOURCE_NAMES[0])
 
 /** Unique asset pairs so localeCompare ties never make order assertions ambiguous. */
 function priceDataArb(maxLength = 20): fc.Arbitrary<PriceData[]> {
@@ -20,7 +22,7 @@ function priceDataArb(maxLength = 20): fc.Arbitrary<PriceData[]> {
       price: fc.double({ min: 0.000001, max: 1_000_000, noNaN: true }),
       timestamp: fc.integer({ min: NOW - 30 * 60_000, max: NOW }),
       confidence: fc.double({ min: 0, max: 1, noNaN: true }),
-      sources: fc.array(fc.constantFrom('chainlink', 'redstone', 'band', 'reflector'), { maxLength: 4 }),
+      sources: fc.array(sourceArbitrary, { maxLength: SOURCE_NAMES.length }),
     }),
     { minLength: 0, maxLength, selector: (p) => p.assetPair },
   )

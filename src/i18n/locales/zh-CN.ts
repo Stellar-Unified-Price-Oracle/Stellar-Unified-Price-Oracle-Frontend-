@@ -743,7 +743,7 @@ const zhCN = {
       liveStatus: '实时 · 所有预言机活跃',
       title: 'Stellar 统一价格预言机',
       subtitle:
-        '来自 Chainlink、Redstone、Band 和 Reflector 的聚合实时资产价格 — 通过 REST 和 WebSocket 直接流式传输到您的应用。',
+        '来自 Chainlink、Redstone、Band、Reflector 和 DIA 的聚合实时资产价格 — 通过 REST 和 WebSocket 直接流式传输到您的应用。',
       cta: '打开仪表板',
       ctaAriaLabel: '打开价格预言机仪表板',
       apiDocs: 'API 文档',

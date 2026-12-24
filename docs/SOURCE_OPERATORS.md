@@ -30,3 +30,12 @@ The `SourceHistoryDrilldown` component provides operator and provenance details 
 In alignment with project principles:
 - **No Data Fabrication**: The UI never invents operator identities, keys, or endpoints.
 - **Explicit Fallbacks**: Feeds lacking registered credentials explicitly display "Operator identity not reported by API" and "Source-tick provenance unavailable from the API" rather than displaying blank fields or assumed defaults.
+
+## DIA Source Availability
+
+The frontend recognizes the source ID `dia` and displays its registered label and
+colors when that ID appears in an API price response. This registry entry does not
+configure an upstream adapter or establish that a feed is deployed on Stellar
+mainnet. Verify the configured network, feed, and upstream aggregator support before
+presenting DIA as an active production source. Operator identity and provenance
+remain API-supplied and are never inferred from the source name.

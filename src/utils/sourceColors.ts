@@ -1,10 +1,9 @@
+import { SOURCE_REGISTRY } from '../config/sourceRegistry'
+
 /** Badge color classes for known oracle sources, shared by PriceDetail and the price Proof tab. */
-export const SOURCE_COLORS: Record<string, string> = {
-  chainlink: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-  redstone: 'bg-red-500/20 text-red-400 border-red-500/30',
-  band: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-  reflector: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
-}
+export const SOURCE_COLORS: Record<string, string> = Object.fromEntries(
+  Object.entries(SOURCE_REGISTRY).map(([source, metadata]) => [source, metadata.badgeColor]),
+)
 
 /** Badge color classes for a confidence score, bucketed at >0.9 (high) and >0.8 (medium). */
 export function getConfidenceColor(confidence: number): string {

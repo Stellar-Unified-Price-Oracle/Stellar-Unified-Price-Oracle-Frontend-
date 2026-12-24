@@ -596,7 +596,7 @@ const ar = {
       liveStatus: 'مباشر · جميع الأوراكل نشطة',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        'أسعار أصول مجمّعة في الوقت الفعلي من Chainlink وRedstone وBand وReflector — تُبثّ مباشرةً لتطبيقك عبر REST وWebSocket.',
+        'أسعار أصول مجمّعة في الوقت الفعلي من Chainlink وRedstone وBand وReflector وDIA — تُبثّ مباشرةً لتطبيقك عبر REST وWebSocket.',
       cta: 'فتح لوحة التحكم',
       ctaAriaLabel: 'فتح لوحة تحكم أوراكل الأسعار',
       apiDocs: 'وثائق API',

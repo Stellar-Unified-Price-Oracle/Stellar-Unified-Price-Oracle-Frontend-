@@ -6,6 +6,7 @@
  */
 import { detectAnomalies, type AnomalyDetectionOptions } from '../utils/anomalyDetection'
 import type { PriceHistoryEntry } from '../types/price'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 
 export interface LabeledWindow {
   name: string
@@ -38,7 +39,7 @@ export function seededRandom(seed: number): () => number {
 }
 
 const TICK_MS = 60_000
-const SOURCES = ['chainlink', 'redstone', 'band', 'reflector']
+const SOURCES = [...SOURCE_NAMES]
 
 /** Build the deterministic corpus. Same seed always yields the same windows. */
 export function buildCorpus(seed = 639, windows = 12, length = 80): LabeledWindow[] {

@@ -8,9 +8,10 @@
  * governance metric that contradicts the dashboard is worse than no metric.
  */
 import type { PriceData, SourceHealth, SourceName } from '../types'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 
 /** The oracle sources the aggregator is expected to report on. */
-export const KNOWN_SOURCES: readonly SourceName[] = ['chainlink', 'redstone', 'band', 'reflector']
+export const KNOWN_SOURCES: readonly SourceName[] = SOURCE_NAMES
 
 /**
  * Derives a {@link SourceHealth} record for every known source from the current

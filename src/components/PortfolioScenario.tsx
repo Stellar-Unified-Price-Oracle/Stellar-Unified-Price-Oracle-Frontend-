@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { SourceName } from '../types/price'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import type { ValuedHolding } from '../utils/portfolio'
 import { modelPortfolioScenario } from '../utils/portfolioScenario'
 
-const PROVIDERS: SourceName[] = ['chainlink', 'redstone', 'band', 'reflector']
+const PROVIDERS: readonly SourceName[] = SOURCE_NAMES
 
 function isProvider(value: string): value is SourceName {
   return PROVIDERS.some((provider) => provider === value)

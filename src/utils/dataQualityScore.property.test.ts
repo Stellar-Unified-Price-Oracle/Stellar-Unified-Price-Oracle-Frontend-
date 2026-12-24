@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
 import type { PriceHistoryEntry } from '../types'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import {
   computeFreshnessScore,
   computeConfidenceScore,
@@ -25,7 +26,8 @@ const priceArb = fc
   .integer({ min: 0, max: 20 })
   .chain((exp) => fc.integer({ min: 1, max: 999_999 }).map((mantissa) => (mantissa / 1e5) * 10 ** exp))
 const confidenceArb = fc.double({ min: 0, max: 1, noNaN: true })
-const sourcesArb = fc.array(fc.constantFrom('chainlink', 'redstone', 'band', 'reflector'), { maxLength: 6 })
+const sourceArbitrary = fc.integer({ min: 0, max: SOURCE_NAMES.length - 1 }).map((index) => SOURCE_NAMES[index] ?? SOURCE_NAMES[0])
+const sourcesArb = fc.array(sourceArbitrary, { maxLength: 6 })
 
 const entriesArb: fc.Arbitrary<PriceHistoryEntry[]> = fc.array(
   fc.record({ price: priceArb, timestamp: timestampArb, confidence: confidenceArb, sources: sourcesArb }),
@@ -205,7 +207,7 @@ describe('computeSourceCoverageScore properties', () => {
           maxLength: 15,
         }),
         (partial) => {
-          const entries = partial.map((e) => ({ ...e, sources: ['chainlink', 'redstone', 'band', 'reflector'] }))
+          const entries = partial.map((e) => ({ ...e, sources: [...SOURCE_NAMES] }))
           expect(computeSourceCoverageScore(entries)).toBe(100)
         },
       ),

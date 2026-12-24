@@ -17,6 +17,7 @@
  */
 
 import type { PriceHistoryEntry } from '../types'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -29,7 +30,7 @@ export const FRESHNESS_MAX_AGE_MS = 5 * 60 * 1000 // 5 minutes
  * Known oracle source identifiers used to calculate the maximum possible
  * source-coverage denominator.
  */
-export const KNOWN_SOURCES = ['chainlink', 'redstone', 'band', 'reflector'] as const
+export const KNOWN_SOURCES = SOURCE_NAMES
 
 /** Weights assigned to each factor. Must sum to 1. */
 export const FACTOR_WEIGHTS = {

@@ -48,7 +48,8 @@
 import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ConnectionStatus } from '../api/websocket'
-import type { PriceData, PriceSyncState } from '../types'
+import type { PriceData, PriceSyncState, SourceName } from '../types'
+import { SOURCE_REGISTRY } from '../config/sourceRegistry'
 import { formatPriceWithPrecision } from '../utils/format'
 import { usePreferences } from '../preferences/PreferencesContext'
 import { useActiveSource } from '../hooks/useActiveSource'
@@ -60,15 +61,6 @@ import { ObservedSourceRange } from './ObservedSourceRange'
 import { Tooltip } from './Tooltip'
 import { PairMetadataPanel } from './PairMetadataPanel'
 import { FeedSymbolDiagnostics } from './FeedSymbolDiagnostics'
-
-const SOURCE_COLORS: Record<string, string> = {
-  // Cards are always dark (bg-gray-900), so badge text always uses the
-  // light-on-dark variants — the light-mode colors fail contrast on the card.
-  chainlink: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-  redstone: 'bg-red-500/20 text-red-300 border-red-500/30',
-  band: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-  reflector: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-}
 
 /** Props for {@link PriceCard}. */
 interface PriceCardProps {
@@ -203,13 +195,13 @@ export const PriceCard = memo(function PriceCard({
               content={
                 src === activeSource
                   ? `Active source (highest priority available)`
-                  : t(`sources.${src as 'chainlink' | 'redstone' | 'band' | 'reflector'}`, {
+                  : t(`sources.${src as SourceName}`, {
                       defaultValue: t('sources.defaultTooltip', { source: src }),
                     })
               }
             >
               <span
-                className={`px-2 py-0.5 rounded text-xs font-medium border transition-colors ${SOURCE_COLORS[src] ?? 'bg-gray-800 text-gray-300 border-gray-700'} ${src === activeSource ? 'ring-1 ring-cyan-400' : ''}`}
+                className={`px-2 py-0.5 rounded text-xs font-medium border transition-colors ${SOURCE_REGISTRY[src as SourceName]?.cardColor ?? 'bg-gray-800 text-gray-300 border-gray-700'} ${src === activeSource ? 'ring-1 ring-cyan-400' : ''}`}
               >
                 {src === activeSource && (
                   <span aria-hidden="true" className="me-1">

@@ -743,7 +743,7 @@ const ptBR = {
       liveStatus: 'Ao vivo · Todos os oracles ativos',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        'Preços de ativos agregados em tempo real do Chainlink, Redstone, Band e Reflector — transmitidos diretamente para seu aplicativo via REST e WebSocket.',
+        'Preços de ativos agregados em tempo real do Chainlink, Redstone, Band, Reflector e DIA — transmitidos diretamente para seu aplicativo via REST e WebSocket.',
       cta: 'Abrir Painel',
       ctaAriaLabel: 'Abrir o painel do oracle de preços',
       apiDocs: 'Docs API',

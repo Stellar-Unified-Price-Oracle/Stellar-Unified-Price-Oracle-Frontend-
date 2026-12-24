@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import type { PriceHistoryEntry } from '../types/price'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import { buildSourceCoverageData } from './priceHistoryCoverage'
+
+const sourceArbitrary = fc.integer({ min: 0, max: SOURCE_NAMES.length - 1 }).map((index) => SOURCE_NAMES[index] ?? SOURCE_NAMES[0])
 
 const entryArbitrary: fc.Arbitrary<PriceHistoryEntry> = fc.record({
   price: fc.double({ min: 0.000001, max: 1_000_000, noNaN: true }),
   timestamp: fc.integer({ min: 0, max: 2_000_000_000_000 }),
   confidence: fc.double({ min: 0, max: 1, noNaN: true }),
-  sources: fc.uniqueArray(fc.constantFrom('chainlink', 'redstone', 'band', 'reflector')),
+  sources: fc.uniqueArray(sourceArbitrary),
 })
 
 describe('buildSourceCoverageData properties', () => {
