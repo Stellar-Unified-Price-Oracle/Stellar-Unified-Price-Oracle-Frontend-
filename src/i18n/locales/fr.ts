@@ -1,3 +1,4 @@
+
 const fr = {
   nav: {
     home: 'Accueil',
@@ -631,7 +632,7 @@ const fr = {
         'Exécutez la commande CLI Soroban pour interroger la méthode get_proof directement sur le contrat oracle déployé.',
       step3Title: '3. Vérifier les signatures cryptographiques Ed25519',
       step3Detail:
-        "Vérifiez l'engagement agrégé et la signature de chaque contribution de source individuelle par rapport aux clés publiques déclarées.",
+        'Vérifiez l\'engagement agrégé et la signature de chaque contribution de source individuelle par rapport aux clés publiques déclarées.',
       step4Title: "4. Confirmer le consensus d'agrégation et la confiance",
       step4Detail:
         'Validez que le prix agrégé publié représente la médiane déterministe et la pondération de confiance de toutes les sources oracle contributrices.',

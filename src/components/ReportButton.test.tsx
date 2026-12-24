@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
-import { ReportButton } from './ReportButton'
 import * as moderation from '../utils/moderation'
 import { remove, STORAGE_KEYS } from '../utils/storage'
+import { ReportButton } from './ReportButton'
 
 afterEach(cleanup)
 

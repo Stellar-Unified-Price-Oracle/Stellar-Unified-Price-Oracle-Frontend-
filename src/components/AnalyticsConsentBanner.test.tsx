@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { axe } from 'vitest-axe'
-import { AnalyticsConsentBanner } from './AnalyticsConsentBanner'
 import {
   getAnalyticsConsent,
   saveAnalyticsConsent,
   acceptAllAnalyticsConsent,
   DEFAULT_ANALYTICS_CONSENT,
 } from '../utils/analyticsConsent'
+import { AnalyticsConsentBanner } from './AnalyticsConsentBanner'
 
 describe('AnalyticsConsentBanner', () => {
   beforeEach(() => {

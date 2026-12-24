@@ -28,8 +28,8 @@
  * ```
  */
 
-import { captureError, captureMessage, addSentryBreadcrumb, setSentryContext, getSentryConfig } from './sentry'
 import { showApiErrorToast } from '../context/ToastContext'
+import { captureError, captureMessage, addSentryBreadcrumb, setSentryContext, getSentryConfig } from './sentry'
 
 export interface ErrorContext {
   component?: string

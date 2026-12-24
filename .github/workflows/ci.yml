@@ -41,6 +41,11 @@ jobs:
 
       - run: npm run lint
 
+      # Dead-code gate (#1164): unused files and dependencies fail the build,
+      # unused exports are reported as warnings. Config lives in knip.json.
+      - name: Check for unused files, exports and dependencies
+        run: npx knip
+
       - run: npm run build
         env:
           VITE_USE_MOCK: 'true'

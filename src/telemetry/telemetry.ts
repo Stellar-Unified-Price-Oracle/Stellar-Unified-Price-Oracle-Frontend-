@@ -6,8 +6,8 @@
  * Independent of utils/analytics.ts and any other consent store; see
  * docs/ANALYTICS.md for how these could converge.
  */
-import { EVENT_PROPS, TELEMETRY_SCHEMA_VERSION, validateEvent, type TelemetryEvent, type TelemetryEventName } from './schema'
 import type { z } from 'zod'
+import { EVENT_PROPS, TELEMETRY_SCHEMA_VERSION, validateEvent, type TelemetryEvent, type TelemetryEventName } from './schema'
 
 const CONSENT_KEY = 'spo.telemetry.consent.v1'
 const BUFFER_KEY = 'spo.telemetry.buffer.v1'

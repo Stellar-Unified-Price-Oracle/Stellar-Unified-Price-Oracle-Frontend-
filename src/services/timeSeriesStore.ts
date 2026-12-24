@@ -11,7 +11,13 @@ export interface VerifiedProofRecord {
   ledger: number;
   result: boolean;
   verifiedAt: number;
+  proofHash?: string;
 }
+
+/** Maximum number of verification history entries kept per browser. */
+export const VERIFIED_PROOF_HISTORY_CAP = 100;
+/** Verification history entries older than this are pruned. */
+export const VERIFIED_PROOF_HISTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface TimeSeriesDB extends DBSchema {
   series: {
@@ -82,14 +88,32 @@ export async function recordVerifiedProof(
     ledger: proof.ledger,
     result: proof.result,
     verifiedAt: proof.verifiedAt ?? Date.now(),
+    ...(proof.proofHash !== undefined ? { proofHash: proof.proofHash } : {}),
   };
   await db.put('verifiedProofs', record);
+  await pruneVerifiedProofs(db);
   return record;
+}
+
+async function pruneVerifiedProofs(
+  db: IDBPDatabase<TimeSeriesDB>,
+  now: number = Date.now(),
+): Promise<void> {
+  const all = await db.getAllFromIndex('verifiedProofs', 'by-verifiedAt');
+  const cutoff = now - VERIFIED_PROOF_HISTORY_TTL_MS;
+  const expired = all.filter((entry) => entry.verifiedAt < cutoff);
+  const fresh = all.filter((entry) => entry.verifiedAt >= cutoff);
+  const overflow = fresh.length > VERIFIED_PROOF_HISTORY_CAP ? fresh.slice(0, fresh.length - VERIFIED_PROOF_HISTORY_CAP) : [];
+  for (const entry of [...expired, ...overflow]) {
+    await db.delete('verifiedProofs', entry.id);
+  }
 }
 
 export async function getVerifiedProofs(): Promise<VerifiedProofRecord[]> {
   const db = await getDB();
-  return db.getAllFromIndex('verifiedProofs', 'by-verifiedAt');
+  await pruneVerifiedProofs(db);
+  const all = await db.getAllFromIndex('verifiedProofs', 'by-verifiedAt');
+  return all.reverse();
 }
 
 export async function clearVerifiedProofs(): Promise<void> {

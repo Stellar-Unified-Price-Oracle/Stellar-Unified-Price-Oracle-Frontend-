@@ -6,11 +6,12 @@
  * network-specific base domain required.
  */
 
-export type StellarNetwork = 'testnet' | 'mainnet'
+export type StellarNetwork = 'testnet' | 'mainnet' | 'futurenet'
 
 const EXPLORER_NETWORK_SEGMENT: Record<StellarNetwork, string> = {
   testnet: 'testnet',
   mainnet: 'public',
+  futurenet: 'testnet',
 }
 
 function explorerBase(network: StellarNetwork): string {

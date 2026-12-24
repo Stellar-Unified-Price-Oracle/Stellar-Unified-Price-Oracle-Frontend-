@@ -205,43 +205,6 @@ async function dispatchEscalationStep(alert: Alert, step: EscalationStep, curren
   await deliveryTracker.deliver(alert.id, step.channel, send)
 }
 
-/** Compute snooze expiry timestamp from a duration string */
-function snoozeDurationMs(duration: AlertSnoozeDuration): number {
-  const now = Date.now()
-  switch (duration) {
-    case '15min':
-      return now + 15 * 60 * 1000
-    case '1hr':
-      return now + 60 * 60 * 1000
-    case '4hr':
-      return now + 4 * 60 * 60 * 1000
-    case '24hr':
-      return now + 24 * 60 * 60 * 1000
-    case 'tomorrow': {
-      const tomorrow = new Date()
-      tomorrow.setDate(tomorrow.getDate() + 1)
-      tomorrow.setHours(8, 0, 0, 0)
-      return tomorrow.getTime()
-    }
-  }
-}
-
-/** Returns the window duration in milliseconds for a percentage alert window */
-function windowMs(window: string): number {
-  switch (window) {
-    case '5min':
-      return 5 * 60 * 1000
-    case '15min':
-      return 15 * 60 * 1000
-    case '1hr':
-      return 60 * 60 * 1000
-    case '24hr':
-      return 24 * 60 * 60 * 1000
-    default:
-      return 60 * 60 * 1000
-  }
-}
-
 function loadAlerts(): Alert[] {
   try {
     const raw = readRaw(STORAGE_KEYS.alerts)
