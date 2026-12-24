@@ -120,6 +120,8 @@ export const STORAGE_KEYS = {
   fieldVitals: 'spo.fieldVitals.v1',
   /** Field-vitals consent flag (#643): `'granted'` or absent. No PII. */
   fieldVitalsConsent: 'spo.fieldVitals.consent',
+  /** User-registered SEP-40 oracle contract IDs per network (#1183). Contract addresses + labels only. No PII. */
+  sep40UserContracts: 'spo.sep40UserContracts.v1',
 } as const
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
@@ -158,7 +160,7 @@ const IDB_STORES = ['prices', 'history', 'preferences'] as const
 /** Local-storage prefixes whose individual keys are dynamic (e.g. `hmr-<key>`). */
 const LOCAL_PREFIXES = [] as const
 /** Session-storage prefixes whose individual keys are dynamic (e.g. `__kiro_tab_id_<channel>`). */
-const SESSION_PREFIXES = ['hmr-', '__kiro_tab_id_'] as const
+const _SESSION_PREFIXES = ['hmr-', '__kiro_tab_id_'] as const
 
 // ---------------------------------------------------------------------------
 // localStorage raw helpers
@@ -321,7 +323,7 @@ export function removeSession(key: SessionStorageKey): void {
  * Reads a prefixed session-scoped key (e.g. `hmr-counter`). Used by utilities that
  * key by a runtime id rather than a fixed name.
  */
-export function readSessionPrefixed(prefix: (typeof SESSION_PREFIXES)[number], suffix: string): string | null {
+export function readSessionPrefixed(prefix: (typeof _SESSION_PREFIXES)[number], suffix: string): string | null {
   try {
     return sessionStorage.getItem(prefix + suffix)
   } catch {
@@ -331,7 +333,7 @@ export function readSessionPrefixed(prefix: (typeof SESSION_PREFIXES)[number], s
 
 /** Writes a prefixed session-scoped key. Returns `false` when storage is unavailable. */
 export function writeSessionPrefixed(
-  prefix: (typeof SESSION_PREFIXES)[number],
+  prefix: (typeof _SESSION_PREFIXES)[number],
   suffix: string,
   value: string,
 ): boolean {
@@ -344,7 +346,7 @@ export function writeSessionPrefixed(
 }
 
 /** Removes a single prefixed session-scoped key. */
-export function removeSessionPrefixed(prefix: (typeof SESSION_PREFIXES)[number], suffix: string): void {
+export function removeSessionPrefixed(prefix: (typeof _SESSION_PREFIXES)[number], suffix: string): void {
   try {
     sessionStorage.removeItem(prefix + suffix)
   } catch {
@@ -353,7 +355,7 @@ export function removeSessionPrefixed(prefix: (typeof SESSION_PREFIXES)[number],
 }
 
 /** Removes every session-scoped key starting with `prefix`. */
-export function clearSessionPrefix(prefix: (typeof SESSION_PREFIXES)[number]): void {
+export function clearSessionPrefix(prefix: (typeof _SESSION_PREFIXES)[number]): void {
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const k = sessionStorage.key(i)
@@ -526,6 +528,7 @@ export const STORAGE_INVENTORY = Object.freeze({
     { key: STORAGE_KEYS.watchedParameterSnapshots, description: 'Last-observed snapshots for watched parameters. No PII.' },
     { key: STORAGE_KEYS.fieldVitals, description: 'Bounded field Core Web Vitals samples — route/device/connection aggregates, No PII.' },
     { key: STORAGE_KEYS.fieldVitalsConsent, description: "Field-vitals consent flag ('granted' or absent). No PII." },
+    { key: STORAGE_KEYS.sep40UserContracts, description: 'User-registered SEP-40 oracle contract IDs per network (#1183). Contract addresses and optional labels only. No PII.' },
   ],
   sessionStorage: [
     { key: SESSION_STORAGE_KEYS.walletWasConnected, description: "Wallet reconnection hint ('true' once connected). No PII." },
