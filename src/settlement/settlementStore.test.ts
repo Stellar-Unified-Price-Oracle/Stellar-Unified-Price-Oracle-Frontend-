@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { SettlementStore, reconcile, ingestEvents, type EventSource, type SettlementRound } from './settlementStore'
 import { RpcProviderPool } from '../lib/rpcFailover'
+import { SettlementStore, reconcile, ingestEvents, type EventSource, type SettlementRound } from './settlementStore'
 
 const NOW = 1_700_000_000_000
 const round = (i: number, over: Partial<SettlementRound> = {}): SettlementRound => ({

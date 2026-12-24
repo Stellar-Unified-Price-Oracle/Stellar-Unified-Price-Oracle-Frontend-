@@ -12,7 +12,7 @@ export interface Frame {
 // Hard caps enforced *before* any expensive parsing so that oversized or
 // deeply-nested frames are rejected cheaply.
 export const MAX_FRAME_BYTES = 1 << 20; // 1 MiB
-const MAX_DEPTH = 64;
+export const MAX_FRAME_DEPTH = 64;
 const MAX_KEYS = 10_000;
 
 /**
@@ -43,7 +43,7 @@ function withinBounds(value: unknown): boolean {
   let visited = 0;
   while (stack.length > 0) {
     const { v, depth } = stack.pop()!;
-    if (depth > MAX_DEPTH) return false;
+    if (depth > MAX_FRAME_DEPTH) return false;
     if (++visited > MAX_KEYS) return false;
     if (v === null || typeof v !== "object") continue;
     if (Array.isArray(v)) {

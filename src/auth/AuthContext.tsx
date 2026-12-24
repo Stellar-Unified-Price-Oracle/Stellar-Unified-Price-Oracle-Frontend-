@@ -1,15 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { config } from '../config'
-import { createPkceParams } from './pkce'
-import { OAUTH_PROVIDERS, buildAuthorizeUrl, redirectUri, type OAuthProviderId } from './oauthProviders'
-import { checkSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
-import { isSessionExpiry } from './sessionExpiry'
 import {
   SESSION_STORAGE_KEYS,
   readSessionRaw,
   writeSessionRaw,
   removeSession,
 } from '../utils/storage'
+import { createPkceParams } from './pkce'
+import { OAUTH_PROVIDERS, buildAuthorizeUrl, redirectUri, type OAuthProviderId } from './oauthProviders'
+import { checkSession, exchangeCode, signOut as apiSignOut, signOutEverywhere as apiSignOutEverywhere, type AuthUser } from './authApi'
+import { isSessionExpiry } from './sessionExpiry'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 

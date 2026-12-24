@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { checkAccessibility } from '../test/accessibility'
 import type { ServiceWorkerCallbacks } from '../utils/registerServiceWorker'
+import type { SwUpdateMessage } from '../utils/swUpdateChannel'
 import { STORAGE_KEYS } from '../utils/storage'
 import { PwaUpdateBanner } from './PwaUpdateBanner'
 

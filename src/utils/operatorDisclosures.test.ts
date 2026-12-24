@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import type { OperatorDisclosure } from '../types/operatorDisclosures'
 import {
   filterDisclosures,
   summarizeDisclosures,
@@ -8,7 +9,6 @@ import {
   MATERIALITY_LABELS,
   PROVENANCE_STATUS_LABELS,
 } from './operatorDisclosures'
-import type { OperatorDisclosure } from '../types/operatorDisclosures'
 
 const mockDisclosures: OperatorDisclosure[] = [
   {

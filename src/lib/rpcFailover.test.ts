@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { RpcProviderPool, RpcOutageError, parseProviderList } from './rpcFailover'
 import { circuitBreaker } from '../api/circuitBreaker'
+import { RpcProviderPool, RpcOutageError, parseProviderList } from './rpcFailover'
 
 const fast = { sleep: async () => {}, retriesPerProvider: 0, timeoutMs: 50 }
 

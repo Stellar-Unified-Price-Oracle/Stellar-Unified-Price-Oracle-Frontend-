@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { GovernanceActionGate, GovernanceRoleBadge } from './GovernanceActionGate'
 import * as walletHook from '../wallet/WalletContext'
 import { NETWORK_PASSPHRASES } from '../lib/networkRegistry'
+import { GovernanceActionGate, GovernanceRoleBadge } from './GovernanceActionGate'
 
 vi.mock('../wallet/WalletContext', () => ({
   useWallet: vi.fn(),

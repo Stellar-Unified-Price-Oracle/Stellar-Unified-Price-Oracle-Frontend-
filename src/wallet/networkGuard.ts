@@ -2,11 +2,11 @@
  * Wallet network pinning (#632): the wallet's live network passphrase must match
  * the app's configured network before every signature.
  */
-import { getFreighterNetwork, WalletError } from './freighterClient'
 import { getActiveNetwork } from '../lib/onChainClient'
 import { NETWORK_PASSPHRASES, networkFromPassphrase } from '../lib/networkRegistry'
 import type { OracleNetwork } from '../lib/contractRegistry'
 import type { PriceProof } from '../types/onChainPrice'
+import { getFreighterNetwork, WalletError } from './freighterClient'
 
 export interface NetworkCheck {
   ok: boolean

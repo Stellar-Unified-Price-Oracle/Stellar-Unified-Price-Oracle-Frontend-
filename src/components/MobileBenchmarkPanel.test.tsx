@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MobileBenchmarkPanel } from './MobileBenchmarkPanel'
 import type { MobileBenchmarkSuiteSummary } from '../types/mobileBenchmarks'
 import { TIER_2_MOBILE_REFERENCE } from '../types/mobileBenchmarks'
 import * as governanceEventsUtils from '../utils/governanceEvents'
+import { MobileBenchmarkPanel } from './MobileBenchmarkPanel'
 
 const mockSummary: MobileBenchmarkSuiteSummary = {
   tier: TIER_2_MOBILE_REFERENCE,
