@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { OperatorDisclosuresPanel } from './OperatorDisclosuresPanel'
 import type { OperatorDisclosure } from '../types/operatorDisclosures'
+import { OperatorDisclosuresPanel } from './OperatorDisclosuresPanel'
 
 const mockDisclosures: OperatorDisclosure[] = [
   {

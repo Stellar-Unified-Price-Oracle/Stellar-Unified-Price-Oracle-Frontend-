@@ -209,7 +209,7 @@ export default function DeveloperDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const cancelled = false;
     fetchUsage()
       .then((outcome) => {
         if (cancelled) return;

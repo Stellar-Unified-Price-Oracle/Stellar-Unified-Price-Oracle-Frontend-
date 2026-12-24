@@ -18,6 +18,8 @@ export interface StellarAssetInfo {
   canonical: string
   /** Human-readable label, e.g. `USDC (Circle)`. */
   label: string
+  /** SEP-1 `home_domain` used to fetch issuer metadata, `null` for native XLM. */
+  homeDomain: string | null
   /** The `@stellar/stellar-sdk` `Asset` instance (SDK-validated code + issuer). */
   asset: Asset
 }
@@ -37,12 +39,19 @@ export interface StellarAssetInfo {
  *    plus impersonation attempts); there is no canonical on-chain representation.
  * Those feeds still render — with the explicit “no canonical on-chain asset” state.
  */
-const KNOWN_ISSUERS: Readonly<Record<string, { issuer: string; label: string }>> = {
+const KNOWN_ISSUERS: Readonly<Record<string, { issuer: string; label: string; homeDomain: string }>> = {
   USDC: {
     // Circle's USDC issuer on Stellar — the dominant stablecoin on the network.
     // Verified against stellar.expert (asset `USDC-GA5Z…-credit_alphanum4`, domain circle.com).
     issuer: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
     label: 'USDC (Circle)',
+    homeDomain: 'circle.com',
+  },
+  EURC: {
+    // Circle's euro stablecoin issuer on Stellar (SEP-1 TOML published at circle.com).
+    issuer: 'GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VAFG23KTZYQ',
+    label: 'EURC (Circle)',
+    homeDomain: 'circle.com',
   },
 }
 
@@ -78,6 +87,7 @@ export function resolveStellarAsset(baseCode: string): StellarAssetInfo | null {
       issuer: null,
       canonical: Asset.native().toString(),
       label: 'XLM (native)',
+      homeDomain: null,
       asset: Asset.native(),
     }
   }

@@ -8,6 +8,8 @@ interface NotificationChannelsModalProps {
   webhookSecret?: string;
 }
 
+type ChangeDirection = 'up' | 'down' | 'both';
+
 const NotificationChannelsModal: React.FC<NotificationChannelsModalProps> = ({
   isOpen,
   onClose,
@@ -15,6 +17,11 @@ const NotificationChannelsModal: React.FC<NotificationChannelsModalProps> = ({
   webhookSecret,
 }) => {
   const [showSecret, setShowSecret] = useState(false);
+  const [divergenceThreshold, setDivergenceThreshold] = useState(5);
+  const [divergenceDuration, setDivergenceDuration] = useState(5);
+  const [changeWindow, setChangeWindow] = useState(60);
+  const [changePercent, setChangePercent] = useState(5);
+  const [changeDirection, setChangeDirection] = useState<ChangeDirection>('both');
 
   if (!isOpen) {
     return null;
@@ -47,6 +54,77 @@ const NotificationChannelsModal: React.FC<NotificationChannelsModalProps> = ({
               {showSecret ? 'Hide' : 'Show'}
             </button>
           )}
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="divergence-threshold">
+            Source disagreement threshold (%)
+          </label>
+          <input
+            id="divergence-threshold"
+            type="number"
+            min={0}
+            step={0.1}
+            value={divergenceThreshold}
+            onChange={(e) => setDivergenceThreshold(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="divergence-duration">
+            Source disagreement duration (minutes)
+          </label>
+          <input
+            id="divergence-duration"
+            type="number"
+            min={1}
+            step={1}
+            value={divergenceDuration}
+            onChange={(e) => setDivergenceDuration(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="change-window">
+            Percent change window (minutes)
+          </label>
+          <input
+            id="change-window"
+            type="number"
+            min={1}
+            step={1}
+            value={changeWindow}
+            onChange={(e) => setChangeWindow(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="change-percent">
+            Percent change threshold (%)
+          </label>
+          <input
+            id="change-percent"
+            type="number"
+            min={0}
+            step={0.1}
+            value={changePercent}
+            onChange={(e) => setChangePercent(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="channel-field">
+          <label htmlFor="change-direction">Percent change direction</label>
+          <select
+            id="change-direction"
+            value={changeDirection}
+            onChange={(e) =>
+              setChangeDirection(e.target.value as ChangeDirection)
+            }
+          >
+            <option value="both">Both</option>
+            <option value="up">Up</option>
+            <option value="down">Down</option>
+          </select>
         </div>
 
         <div className="modal-actions">

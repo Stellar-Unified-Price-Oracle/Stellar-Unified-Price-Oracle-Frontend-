@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { GovernanceEventLogPanel } from './GovernanceEventLogPanel'
 import type { GovernanceEvent } from '../types/governanceEvents'
 import * as eventUtils from '../utils/governanceEvents'
+import { GovernanceEventLogPanel } from './GovernanceEventLogPanel'
 
 const mockEvents: GovernanceEvent[] = [
   {

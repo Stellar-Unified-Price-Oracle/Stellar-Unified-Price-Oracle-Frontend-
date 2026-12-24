@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { checkNetwork, assertWalletOnAppNetwork, stampProofNetwork } from './networkGuard'
 import { NETWORK_PASSPHRASES } from '../lib/networkRegistry'
 import type { OracleNetwork } from '../lib/contractRegistry'
-
+import { checkNetwork, assertWalletOnAppNetwork, stampProofNetwork } from './networkGuard'
 vi.mock('./freighterClient', () => ({
   WalletError: class extends Error { code: string; constructor(c: string, m: string) { super(m); this.code = c } },
   getFreighterNetwork: vi.fn(),

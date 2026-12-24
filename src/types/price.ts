@@ -5,6 +5,7 @@
  * Optional fields are validated by the Zod schema in `src/api/schemas.ts`
  * (always in dev/test, sampled in production).
  */
+import type { SourceName as RegisteredSourceName } from '../config/sourceRegistry'
 
 /** Aggregated price snapshot for a single asset pair from all oracle sources. */
 export interface PriceData {
@@ -242,8 +243,8 @@ export interface PriceHistoryResponse {
   history: PriceHistoryEntry[]
 }
 
-/** Known oracle source identifiers. */
-export type SourceName = 'chainlink' | 'redstone' | 'band' | 'reflector'
+/** Known oracle source identifiers, derived from the source registry. */
+export type SourceName = RegisteredSourceName
 
 /** Health status for a single oracle source. */
 export interface SourceHealth {

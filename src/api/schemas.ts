@@ -69,6 +69,40 @@ export const HealthSchema = z.object({
   uptime: z.number(),
 })
 
+/** Per-source uptime windows for the public status page (#1159). */
+export const SourceUptimeSchema = z.object({
+  source: z.string().min(1),
+  uptime24h: z.number().min(0).max(100),
+  uptime7d: z.number().min(0).max(100),
+  uptime30d: z.number().min(0).max(100),
+  freshnessSeconds: z.number().min(0),
+  healthy: z.boolean(),
+})
+
+export const StatusIncidentSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  status: z.enum(['investigating', 'identified', 'monitoring', 'resolved']),
+  startedAt: z.string().min(1),
+  resolvedAt: z.string().min(1).nullable().optional(),
+})
+
+export const StatusPageSchema = z.object({
+  status: z.enum(['operational', 'degraded', 'outage']),
+  generatedAt: z.string().min(1),
+  sources: z.array(SourceUptimeSchema),
+  lastIncident: StatusIncidentSchema.nullable(),
+  websocket: z.object({
+    connected: z.boolean(),
+    latencyMs: z.number().min(0).nullable(),
+    lastMessageAt: z.string().min(1).nullable(),
+  }),
+})
+
+export type SourceUptime = z.infer<typeof SourceUptimeSchema>
+export type StatusIncident = z.infer<typeof StatusIncidentSchema>
+export type StatusPageData = z.infer<typeof StatusPageSchema>
+
 /**
  * Strict Zod schema for {@link import('../types/onchain').OnChainPriceRecord}.
  * All fields are required. Extra properties are stripped.

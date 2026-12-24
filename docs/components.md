@@ -97,7 +97,7 @@ Row of oracle source pills derived from a list of source names.
 
 | Prop      | Type                | Default | Description                                               |
 | --------- | ------------------- | ------- | --------------------------------------------------------- |
-| `sources` | `readonly string[]` | —       | Oracle keys: `chainlink`, `redstone`, `band`, `reflector` |
+| `sources` | `readonly string[]` | —       | Oracle keys: `chainlink`, `redstone`, `band`, `reflector`, `dia` |
 
 Renders `"No sources"` muted text when the array is empty.
 

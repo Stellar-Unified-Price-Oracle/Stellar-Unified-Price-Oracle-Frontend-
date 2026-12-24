@@ -8,9 +8,9 @@
  * consistent across every on-chain surface in the app.
  */
 import { config } from '../config'
-import { getSelectedNetwork } from './networkRegistry'
 import { fetchOnChainPrice as fetchOnChainPriceFromApi } from '../api/rest'
 import type { OnChainPriceRecord } from '../types/onchain'
+import { getSelectedNetwork } from './networkRegistry'
 import {
   getContractRegistryEntry,
   isOracleNetwork,

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
 import type { PriceHistoryEntry } from '../types'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import { aggregatePrices, runBacktest, type BacktestConfig } from './backtest'
 
 // ---------------------------------------------------------------------------
@@ -24,6 +25,7 @@ function expectCloseRelative(actual: number, expected: number, epsilon = 1e-12):
 }
 
 const confidences = fc.double({ min: 0, max: 1, noNaN: true })
+const sourceArbitrary = fc.integer({ min: 0, max: SOURCE_NAMES.length - 1 }).map((index) => SOURCE_NAMES[index] ?? SOURCE_NAMES[0])
 
 const configArb: fc.Arbitrary<BacktestConfig> = fc.record({
   mode: fc.constantFrom('median', 'weighted_mean', 'mean', 'trimmed_mean', 'vwap'),
@@ -41,7 +43,7 @@ const historyArb: fc.Arbitrary<PriceHistoryEntry[]> = fc
     fc.record({
       price: positivePrices,
       confidence: confidences,
-      sources: fc.array(fc.constantFrom('chainlink', 'redstone', 'band', 'reflector'), { maxLength: 4 }),
+      sources: fc.array(sourceArbitrary, { maxLength: SOURCE_NAMES.length }),
     }),
     { minLength: 1, maxLength: 12 },
   )

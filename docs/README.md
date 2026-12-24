@@ -77,12 +77,12 @@ aggregation previews.
 
 ## 🔑 Key Features
 
-✅ **No Authentication Required** — Public API, no API keys needed  
-✅ **Real-Time Updates** — WebSocket for live price feeds  
-✅ **Historical Data** — Paginated history with multiple aggregation sources  
-✅ **Rate Limiting** — Clear limits with retry information in headers  
-✅ **Multiple Sources** — Chainlink, Redstone, Band, Reflector  
-✅ **Version Negotiation** — Built-in API versioning for compatibility  
+✅ **No Authentication Required** — Public API, no API keys needed
+✅ **Real-Time Updates** — WebSocket for live price feeds
+✅ **Historical Data** — Paginated history with multiple aggregation sources
+✅ **Rate Limiting** — Clear limits with retry information in headers
+✅ **Multiple Sources** — Chainlink, Redstone, Band, Reflector, DIA
+✅ **Version Negotiation** — Built-in API versioning for compatibility
 
 ## 📊 Data Models
 
@@ -259,8 +259,8 @@ Archived audit reports, migration summaries, and PR artifacts have been relocate
 
 ---
 
-**Last Updated:** 2026-08-26  
-**API Version:** 1.0.0  
+**Last Updated:** 2026-08-26
+**API Version:** 1.0.0
 **Status:** ✅ Production Ready
 
 **Ready to get started?** → Jump to [QUICKSTART.md](QUICKSTART.md) 🚀

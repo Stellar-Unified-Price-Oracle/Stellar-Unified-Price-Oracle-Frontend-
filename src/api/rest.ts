@@ -19,6 +19,8 @@ import {
   PriceHistoryResponseSchema,
   BatchHistoryResponseSchema,
   HealthSchema,
+  StatusPageSchema,
+  type StatusPageData,
   OnChainPriceRecordSchema,
   PriceProofSchema,
   GovernanceProposalSchema,
@@ -556,6 +558,12 @@ export async function fetchBatchHistory(pairs: string[], signal?: AbortSignal): 
 export async function fetchHealth(): Promise<{ status: string; uptime: number }> {
   const raw = await request('/health')
   return validate(HealthSchema, raw)
+}
+
+/** Fetches the public status payload (per-source uptime, freshness, incidents, WS health). */
+export async function fetchStatusPage(signal?: AbortSignal): Promise<StatusPageData> {
+  const raw = await request('/api/status', undefined, signal)
+  return validate(StatusPageSchema, raw)
 }
 
 /** Fetches the latest price a Soroban oracle contract has published on-chain for one asset. */

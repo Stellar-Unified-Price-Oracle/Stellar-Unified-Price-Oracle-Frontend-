@@ -1,5 +1,6 @@
 import type { BacktestPreset } from '../utils/backtest'
 import { DEFAULT_ANALYTICS_CONSENT } from '../utils/analyticsConsent'
+import { SOURCE_NAMES } from '../config/sourceRegistry'
 import type {
   AccessibilityPreferences,
   ToggleableTableColumn,
@@ -52,7 +53,7 @@ export const DEFAULT_DATA_PREFERENCES: DataPreferences = {
   chartTimeRange: '24h',
   chartHistoryPageSize: 100,
   staleThresholdMinutes: 5,
-  sourcePriority: ['chainlink', 'redstone', 'band', 'reflector'],
+  sourcePriority: [...SOURCE_NAMES],
   onChainDivergenceThresholdPercent: 1,
   backtestPresets: DEFAULT_BACKTEST_PRESETS,
 }

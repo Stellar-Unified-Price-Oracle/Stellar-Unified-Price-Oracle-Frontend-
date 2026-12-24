@@ -24,4 +24,9 @@ describe('attributeSources', () => {
   it('handles empty input', () => {
     expect(attributeSources([], 10, NOW)).toEqual([])
   })
+  it('includes DIA in attribution output', () => {
+    expect(attributeSources([o('dia', 950_000, 100.2)], 200_000, NOW)).toMatchObject([
+      { source: 'dia', samples: 1, uptimePct: 100, rank: 1 },
+    ])
+  })
 })

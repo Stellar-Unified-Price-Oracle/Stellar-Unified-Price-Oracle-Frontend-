@@ -25,7 +25,7 @@ const en = {
   // ── Dashboard page ───────────────────────────────────────────────────────
   dashboard: {
     title: 'Price Oracle Dashboard',
-    subtitle: 'Aggregated from Chainlink, Redstone, Band & Reflector',
+    subtitle: 'Aggregated from Chainlink, Redstone, Band, Reflector & DIA',
     search: {
       placeholder: 'Search by asset pair...',
       ariaLabel: 'Search by asset pair',
@@ -779,6 +779,7 @@ const en = {
       'RedStone is a modular oracle that streams signed price feeds on demand, reducing gas costs by storing data off-chain.',
     band: 'Band Protocol aggregates real-world data from multiple sources and makes it available on-chain via delegated validators.',
     reflector: 'Reflector is a Stellar-native oracle that publishes asset prices directly on the Stellar network.',
+    dia: 'DIA is shown when the upstream aggregator reports a DIA feed for the configured Stellar network.',
     defaultTooltip: '{{source}} contributed a price feed to this aggregated value.',
   },
 
@@ -789,7 +790,7 @@ const en = {
       liveStatus: 'Live · All oracles active',
       title: 'Stellar Unified Price Oracle',
       subtitle:
-        'Aggregated, real-time asset prices from Chainlink, Redstone, Band, and Reflector — streamed directly to your app via REST & WebSocket.',
+        'Aggregated, real-time asset prices from Chainlink, Redstone, Band, Reflector, and DIA — streamed directly to your app via REST & WebSocket.',
       cta: 'Open Dashboard',
       ctaAriaLabel: 'Open the price oracle dashboard',
       apiDocs: 'API Docs',

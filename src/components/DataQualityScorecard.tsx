@@ -201,7 +201,7 @@ export function DataQualityScorecard({ pair, latestTimestamp, history, nowMs }: 
       label: 'Source Coverage',
       weight: FACTOR_WEIGHTS.sourceCoverage,
       description:
-        'Mean number of oracle sources (Chainlink, Redstone, Band, Reflector) active per entry, scaled to 100.',
+        'Mean number of registered oracle sources active per entry, scaled to 100.',
     },
   ]
 

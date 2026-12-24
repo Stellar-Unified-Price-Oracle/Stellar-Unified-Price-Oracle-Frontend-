@@ -9,9 +9,9 @@ const meta: Meta<typeof SourceHealthBadge> = {
 export default meta
 type Story = StoryObj<typeof SourceHealthBadge>
 
-/** All four known oracle sources contributing. */
+/** All registered oracle sources contributing. */
 export const AllSources: Story = {
-  args: { sources: ['chainlink', 'redstone', 'band', 'reflector'] },
+  args: { sources: ['chainlink', 'redstone', 'band', 'reflector', 'dia'] },
 }
 
 /** A single source. */

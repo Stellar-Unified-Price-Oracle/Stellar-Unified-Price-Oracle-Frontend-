@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { ProposalVotingRulesExplainer } from './ProposalVotingRulesExplainer'
 import type { GovernanceProposal } from '../types/governance'
+import { ProposalVotingRulesExplainer } from './ProposalVotingRulesExplainer'
 
 function makeProposal(overrides: Partial<GovernanceProposal> = {}): GovernanceProposal {
   return {

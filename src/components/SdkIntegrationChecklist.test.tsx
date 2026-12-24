@@ -79,7 +79,7 @@ describe('SdkIntegrationChecklist (#808)', () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const path = new URL(String(input)).pathname
       if (path === '/health') throw new TypeError('Failed to fetch')
-      const route = HEALTHY_API[path as keyof typeof HEALTHY_API]
+      const route: { status: number; body?: unknown } | undefined = HEALTHY_API[path as keyof typeof HEALTHY_API]
       return new Response(route?.body === undefined ? null : JSON.stringify(route.body), {
         status: route?.status ?? 404,
       })
