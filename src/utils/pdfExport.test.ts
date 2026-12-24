@@ -59,4 +59,28 @@ describe('exportPriceHistoryPdf', () => {
     expect(pdf.setFillColor).toHaveBeenCalledWith(0, 0, 0)
     expect(pdf.setTextColor).toHaveBeenCalledWith(255, 255, 255)
   })
+
+  it('includes TWAP and VWAP settlement references in the report summary', () => {
+    const t0 = 1_700_000_000_000
+    exportPriceHistoryPdf({
+      pair: 'BTC/USD',
+      history: [
+        { price: 100, timestamp: t0, confidence: 0.9, sources: ['chainlink'], volume: 2 },
+        { price: 200, timestamp: t0 + 2 * 60_000, confidence: 0.9, sources: ['chainlink'], volume: 6 },
+      ],
+      chart: null,
+      filename: 'history.pdf',
+    })
+
+    expect(pdf.text).toHaveBeenCalledWith(
+      expect.stringContaining('TWAP 5m: $100.0000'),
+      expect.any(Number),
+      6,
+    )
+    expect(pdf.text).toHaveBeenCalledWith(
+      expect.stringContaining('VWAP: $175.0000'),
+      expect.any(Number),
+      6,
+    )
+  })
 })

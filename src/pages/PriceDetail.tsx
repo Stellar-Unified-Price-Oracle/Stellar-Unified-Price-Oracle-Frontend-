@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSwr } from '../hooks/useSwr'
@@ -10,6 +10,8 @@ import { getObservedSourceRange } from '../utils/uncertaintyBand'
 import { useReferenceDeviation } from '../hooks/useReferenceDeviation'
 import { buildExcludedSourceAnnotations } from '../utils/qualityIncidents'
 import { usePriceHistory } from '../hooks/usePriceHistory'
+import { useSdexPrice } from '../hooks/useSdexPrice'
+import { AveragePricesPanel } from '../components/AveragePricesPanel'
 import { fetchPrice } from '../api/rest'
 import { PriceDetailSkeleton } from '../components/PriceDetailSkeleton'
 import { CsvImportZone } from '../components/CsvImportZone'
@@ -150,8 +152,18 @@ export function PriceDetail() {
     refreshInterval: preferences.refreshInterval,
   })
 
+  // SDEX trade-aggregation volume observations for VWAP (#1182). Shares the
+  // `sdex:${pair}` SWR key with OnChainComparisonPanel, so no duplicate request.
+  const sdex = useSdexPrice(isInvalidPair ? '' : decodedPair, price?.price)
+
   // Reference benchmark deviation for the off-chain vs independent-source comparison (#664)
-  const reference = useReferenceDeviation({ pair: decodedPair || undefined })
+  const aggregateSeries = useMemo(
+    () => history.map((h) => ({ timestamp: new Date(h.timestamp).toISOString(), price: h.price })),
+    [history],
+  )
+  const reference = useReferenceDeviation(aggregateSeries, {
+    pair: isInvalidPair ? undefined : decodedPair,
+  })
 
   // Quality annotations derived from price history (excluded-source incidents)
   const qualityAnnotations = buildExcludedSourceAnnotations(history)
@@ -280,6 +292,14 @@ export function PriceDetail() {
                 <p className="text-xs text-gray-400 mt-1">{formatTimestamp(price.timestamp)}</p>
                 <SourceTickProvenanceLink url={price.sourceTickProvenanceUrl} />
               </div>
+
+              {/* #1182 — TWAP (5m/1h/24h) and VWAP alongside the spot consensus */}
+              <AveragePricesPanel
+                pair={price.assetPair}
+                consensusPrice={price.price}
+                history={history}
+                volumeObservations={sdex.volumeObservations}
+              />
 
               <div className="mb-6">
                 <PriceQualityDisclosure flags={price.qualityFlags} />

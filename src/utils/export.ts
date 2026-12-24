@@ -2,6 +2,7 @@ import type { AlertHistoryEntry, PriceData, PriceHistoryEntry, SourceHealth } fr
 import type { AggregationBreakdown } from '../types/price'
 import { EXPORT_COLUMNS, sanitizeColumns } from './exportColumns'
 import { qualityExportFields } from './dataQualityScore'
+import { averagePriceExportFields } from './twapVwap'
 
 function isoTs(ts: number): string {
   return new Date(ts).toISOString()
@@ -143,14 +144,19 @@ export function historyToCsvRows(
     'qualityConfidence',
     'qualityDeviation',
     'qualitySourceCoverage',
+    'twap5m',
+    'twap1h',
+    'twap24h',
+    'vwap',
   ]
 
-  // Compute quality fields once for the full history window
+  // Compute quality and weighted-average fields once for the full history window
   const latestTimestamp =
     history.length > 0
       ? history.reduce((max, e) => (e.timestamp > max ? e.timestamp : max), history[0].timestamp)
       : 0
   const quality = qualityExportFields(history, latestTimestamp)
+  const averages = averagePriceExportFields(history)
 
   const rows = history.map((h) => ({
     assetPair: pair,
@@ -159,6 +165,7 @@ export function historyToCsvRows(
     confidence: h.confidence,
     sources: h.sources.join(';'),
     ...quality,
+    ...averages,
   }))
   return { rows, headers }
 }
@@ -535,13 +542,31 @@ export function priceDataToXlsx(prices: PriceData[], columns?: string[]): Uint8A
 
 /** Converts a pair's price history to a single-sheet .xlsx Uint8Array. */
 export function historyToXlsx(pair: string, history: PriceHistoryEntry[]): Uint8Array {
-  const headers = ['Asset Pair', 'Price', 'Timestamp', 'Confidence', 'Sources']
+  const headers = [
+    'Asset Pair',
+    'Price',
+    'Timestamp',
+    'Confidence',
+    'Sources',
+    'TWAP 5m',
+    'TWAP 1h',
+    'TWAP 24h',
+    'VWAP',
+  ]
+  const { twap5m, twap1h, twap24h, vwap } = averagePriceExportFields(history)
+  const averages = {
+    'TWAP 5m': twap5m,
+    'TWAP 1h': twap1h,
+    'TWAP 24h': twap24h,
+    'VWAP': vwap,
+  }
   const rows = history.map((h) => ({
     'Asset Pair': pair,
     'Price': h.price,
     'Timestamp': isoTs(h.timestamp),
     'Confidence': h.confidence,
     'Sources': h.sources.join(';'),
+    ...averages,
   }))
   return buildXlsx([{ name: pair, headers, rows }])
 }

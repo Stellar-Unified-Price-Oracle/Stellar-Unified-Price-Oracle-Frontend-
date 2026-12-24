@@ -54,6 +54,7 @@ export const PriceHistoryEntrySchema = z.object({
   sources: z.array(z.string().min(1)),
   excludedSources: z.array(ExcludedSourceTickSchema).optional(),
   sourceTimestamps: z.array(SourceTimestampSchema).optional(),
+  volume: z.number().finite().nonnegative().optional(),
 })
 
 export const PriceHistoryResponseSchema = z.object({

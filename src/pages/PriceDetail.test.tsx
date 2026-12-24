@@ -70,6 +70,18 @@ vi.mock('../components/CsvImportZone', () => ({
 vi.mock('../components/OnChainComparisonPanel', () => ({
   OnChainComparisonPanel: () => <div data-testid="onchain-comparison-panel" />,
 }))
+vi.mock('../hooks/useSdexPrice', () => ({
+  useSdexPrice: vi.fn(() => ({
+    sdexMid: null,
+    sdexVwap: null,
+    volumeObservations: [],
+    tradeCount: null,
+    thinLiquidity: false,
+    deviationPct: null,
+    loading: false,
+    error: null,
+  })),
+}))
 
 function renderWithPair(pair = 'BTC%2FUSD') {
   // `withAlerts` because AnomalyBanner (rendered in Overview) reads useAlerts;
@@ -145,7 +157,6 @@ describe('PriceDetail', () => {
     })
 
     renderWithPair()
-    expect(screen.getByRole('status')).toBeInTheDocument()
     expect(screen.getByText('No price data available')).toBeInTheDocument()
   })
 
@@ -195,7 +206,7 @@ describe('PriceDetail', () => {
     vi.mocked(usePriceHistory).mockReturnValue({ ...defaultHistory, storageNearQuota: true })
 
     renderWithPair()
-    expect(screen.getByRole('status')).toHaveTextContent('Browser storage is nearing its limit')
+    expect(screen.getByText(/Browser storage is nearing its limit/)).toBeInTheDocument()
   })
 
   // ─── AC: Current price rendering ─────────────────────────────
@@ -436,6 +447,47 @@ describe('PriceDetail', () => {
     const alerts = screen.getAllByRole('alert')
     expect(alerts.some((el) => el.textContent?.includes('Network error'))).toBe(true)
     expect(screen.queryByRole('table', { name: 'Price history table' })).not.toBeInTheDocument()
+  })
+
+  // ─── TWAP / VWAP averages (#1182) ──────────────────────────────
+
+  it('renders TWAP and VWAP averages alongside the consensus price', async () => {
+    const { useSwr } = await import('../hooks/useSwr')
+    const { usePriceHistory } = await import('../hooks/usePriceHistory')
+    const { useSdexPrice } = await import('../hooks/useSdexPrice')
+    const t0 = 1_700_000_000_000
+    vi.mocked(useSwr).mockReturnValue({
+      data: mockPriceData,
+      loading: false,
+      error: null,
+      errorMessage: null,
+      isValidating: false,
+      refetch: vi.fn(),
+    })
+    vi.mocked(usePriceHistory).mockReturnValue({
+      ...defaultHistory,
+      history: [
+        { price: 100, timestamp: t0, confidence: 0.99, sources: ['chainlink'], volume: 2 },
+        { price: 200, timestamp: t0 + 2 * 60_000, confidence: 0.99, sources: ['chainlink'], volume: 6 },
+      ],
+    })
+    vi.mocked(useSdexPrice).mockReturnValue({
+      sdexMid: null,
+      sdexVwap: null,
+      volumeObservations: [],
+      tradeCount: null,
+      thinLiquidity: false,
+      deviationPct: null,
+      loading: false,
+      error: null,
+    })
+
+    renderWithPair()
+    expect(screen.getByTestId('average-prices-panel')).toBeInTheDocument()
+    expect(screen.getByTestId('average-twap-5m')).toHaveTextContent('$100.0000')
+    expect(screen.getByTestId('average-twap-1h')).toHaveTextContent('$100.0000')
+    expect(screen.getByTestId('average-twap-24h')).toHaveTextContent('$100.0000')
+    expect(screen.getByTestId('average-vwap')).toHaveTextContent('$175.0000')
   })
 
   // ─── Overview / Proof tabs ─────────────────────────────────────

@@ -203,6 +203,12 @@ export interface PriceHistoryEntry {
   excludedSources?: ExcludedSourceTick[]
   /** Optional upstream quality classifications; absence means unreported, not false. */
   qualityFlags?: PriceQualityFlags
+  /**
+   * Optional traded volume in base-asset units at this point in time, supplied
+   * by the API when available. Used to compute VWAP; absence means volume is
+   * unreported, not zero.
+   */
+  volume?: number
 }
 
 /** Quality classification flags for an aggregate price tick. */
