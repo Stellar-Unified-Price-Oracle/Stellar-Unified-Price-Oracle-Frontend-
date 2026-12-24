@@ -16,15 +16,4 @@
     document.documentElement.classList.add('dark')
   }
 
-  // The Inter stylesheet is requested with media="print" so it does not block
-  // render; promote it to media="all" once it has loaded. Previously an inline
-  // onload attribute, which CSP blocks along with other inline handlers.
-  var fontCss = document.getElementById('font-css')
-  if (fontCss) {
-    var enable = function () {
-      fontCss.media = 'all'
-    }
-    if (fontCss.sheet) enable()
-    else fontCss.addEventListener('load', enable, { once: true })
-  }
 })()
