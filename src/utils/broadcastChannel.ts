@@ -1,24 +1,12 @@
 /**
  * Cross-tab synchronization using the Broadcast Channel API.
  * Allows state changes in one tab to sync to all other tabs.
- *
- * @example
- * ```tsx
- * const channel = createBroadcastChannel('preferences')
- * channel.subscribe(message => {
- *   if (message.type === 'update') {
- *     setPreferences(message.payload)
- *   }
- * })
- *
- * // Broadcast changes to other tabs
- * channel.broadcast('update', newPreferences)
- * ```
  */
+import {
+  readSessionPrefixed,
+  writeSessionPrefixed,
+} from './storage'
 
-/**
- * Message types that can be broadcast across tabs
- */
 export type BroadcastMessageType =
   | 'preferences-update'
   | 'alerts-update'
@@ -38,11 +26,10 @@ export interface BroadcastMessage<T = unknown> {
  */
 export function createBroadcastChannel<T = unknown>(channelName: string) {
   // Generate unique tab ID for this session
-  const tabId = sessionStorage.getItem(`__kiro_tab_id_${channelName}`)
-    || crypto.randomUUID()
+  const tabId = readSessionPrefixed('__kiro_tab_id_', channelName) || crypto.randomUUID()
 
-  if (!sessionStorage.getItem(`__kiro_tab_id_${channelName}`)) {
-    sessionStorage.setItem(`__kiro_tab_id_${channelName}`, tabId)
+  if (!readSessionPrefixed('__kiro_tab_id_', channelName)) {
+    writeSessionPrefixed('__kiro_tab_id_', channelName, tabId)
   }
 
   let channel: BroadcastChannel | null = null

@@ -14,23 +14,18 @@ import { memo, useState, useCallback, useEffect, useRef } from 'react'
 import { useApiVersion } from '../hooks/useApiVersion'
 import type { VersionCompatibility } from '../api/version'
 import { addInboxItem } from '../services/inbox'
-
-const DISMISS_STORAGE_KEY = 'api_version_warning_dismissed'
+import {
+  SESSION_STORAGE_KEYS,
+  readSessionRaw,
+  writeSessionRaw,
+} from '../utils/storage'
 
 function getDismissedVersion(): string | null {
-  try {
-    return sessionStorage.getItem(DISMISS_STORAGE_KEY)
-  } catch {
-    return null
-  }
+  return readSessionRaw(SESSION_STORAGE_KEYS.apiVersionWarningDismissed)
 }
 
 function setDismissedVersion(version: string): void {
-  try {
-    sessionStorage.setItem(DISMISS_STORAGE_KEY, version)
-  } catch {
-    // ignore
-  }
+  writeSessionRaw(SESSION_STORAGE_KEYS.apiVersionWarningDismissed, version)
 }
 
 const bannerStyles: Record<VersionCompatibility, string> = {

@@ -43,6 +43,7 @@ import { PinnedSnapshotCard } from '../components/PinnedSnapshotCard'
 import { usePinnedPairs } from '../hooks/usePinnedPairs'
 import { useChartUrlState } from '../hooks/useChartUrlState'
 import type { ChartRange } from '../lib/urlState'
+import { STORAGE_KEYS, readRaw, writeRaw, remove } from '../utils/storage'
 import type { CsvRow } from '../components/CsvImportZone'
 import type { ExportRow } from '../components/MultiPairOverlayChart'
 
@@ -103,6 +104,18 @@ export function PriceDetail() {
   const { attributionHistory } = usePriceContext()
   const [importedData, setImportedData] = useState<CsvRow[] | null>(null)
   const [activeTab, setActiveTab] = useState<DetailTab>('overview')
+
+  // Benchmark state — persisted through utils/storage.ts (registered key).
+  const [benchmarkPair, setBenchmarkPair] = useState<string | null>(() => readRaw(STORAGE_KEYS.benchmarkPair))
+  const [normalizedMode, setNormalizedMode] = useState(false)
+
+  useEffect(() => {
+    if (benchmarkPair === null) {
+      remove(STORAGE_KEYS.benchmarkPair)
+    } else {
+      writeRaw(STORAGE_KEYS.benchmarkPair, benchmarkPair)
+    }
+  }, [benchmarkPair])
 
   const decodedPair = pair ? decodeURIComponent(pair) : ''
 

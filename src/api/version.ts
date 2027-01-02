@@ -17,6 +17,8 @@
  * ```
  */
 
+import { devGroup, devGroupEnd, devLog, devTable } from '../utils/logger'
+
 /**
  * Version information interface
  */
@@ -163,17 +165,20 @@ export function getUserVersionString(): string {
 }
 
 /**
- * Log version information to console
- * Useful for debugging in browser DevTools
+ * Log version information to console.
+ * Useful for debugging in browser DevTools — DEV only (#1137).
+ *
+ * In a production build this is a no-op: `import.meta.env.DEV` is a literal
+ * `false` and the body is tree-shaken away.
  */
 export function logVersionInfo(): void {
   const info = getVersionInfo()
   const formatted = formatVersionInfo(info)
 
-  console.group('🚀 Application Version Info')
-  console.log(formatted)
-  console.table(info)
-  console.groupEnd()
+  devGroup('🚀 Application Version Info')
+  devLog(formatted)
+  devTable(info)
+  devGroupEnd()
 }
 
 /**

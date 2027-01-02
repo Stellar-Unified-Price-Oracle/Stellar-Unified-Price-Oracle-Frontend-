@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useRef } from 'react'
+import { devLog, devTable } from '../utils/logger'
 
 interface HmrEvent {
   type: 'connect' | 'update' | 'error' | 'full-reload' | 'disconnect'
@@ -56,7 +57,7 @@ function logHmrEvent(type: HmrEvent['type'], message?: string, duration?: number
   } else if (type === 'update' && duration && duration > 1000) {
     console.warn(`[HMR] ${emoji} Slow update${msg} ${timeStr}`)
   } else {
-    console.log(`[HMR] ${emoji} ${type}${msg} ${timeStr}`)
+    devLog(`[HMR] ${emoji} ${type}${msg} ${timeStr}`)
   }
 }
 
@@ -84,7 +85,7 @@ export function useHmrMonitor(): void {
       win.__hmrEvents = events
       win.__hmrClear = () => {
         events.length = 0
-        console.log('[HMR] Events cleared')
+        devLog('[HMR] Events cleared')
       }
     }
 
@@ -200,7 +201,7 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
   const win = window as unknown as Record<string, unknown>
   win.__hmrStats = () => {
     const stats = analyzeHmrPerformance()
-    console.table(stats)
-    console.log('Full events:', events)
+    devTable(stats)
+    devLog('Full events:', events)
   }
 }
